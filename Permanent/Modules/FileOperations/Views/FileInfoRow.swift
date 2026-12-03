@@ -5,12 +5,15 @@
 //  Created by Lucian Cerbu on 28.10.2026.
 //
 
+import CoreLocation
 import SwiftUI
 
 /// A row of the Info tab. A boxed name or description is typed in place and committed when the field loses focus;
 /// a boxed date or location reports a tap. A plain row is text only, except a web-only date, which reports a tap.
 struct FileInfoRow: View {
     let model: FileInfoRowModel
+    /// The saved place of a Location row; the row shows it on a map under its value.
+    var mapCoordinates: CLLocationCoordinate2D?
     /// Gets the typed text and answers whether it was saved, so an unsaved text goes back to the value.
     var onCommit: ((String, @escaping (Bool) -> Void) -> Void)?
     var onTap: (() -> Void)?
@@ -22,8 +25,14 @@ struct FileInfoRow: View {
     @ScaledMetric(relativeTo: .subheadline) private var iconSize = FileInfoRowModel.iconSize
     @ScaledMetric(relativeTo: .caption2) private var lineLabelWidth = FileInfoRowModel.lineLabelWidth
 
-    init(model: FileInfoRowModel, onCommit: ((String, @escaping (Bool) -> Void) -> Void)? = nil, onTap: (() -> Void)? = nil) {
+    init(
+        model: FileInfoRowModel,
+        mapCoordinates: CLLocationCoordinate2D? = nil,
+        onCommit: ((String, @escaping (Bool) -> Void) -> Void)? = nil,
+        onTap: (() -> Void)? = nil
+    ) {
         self.model = model
+        self.mapCoordinates = mapCoordinates
         self.onCommit = onCommit
         self.onTap = onTap
         _draft = State(initialValue: model.value ?? "")
@@ -65,7 +74,10 @@ struct FileInfoRow: View {
             .buttonStyle(.plain)
 
         case .plain:
-            valueText
+            VStack(spacing: FileInfoRowModel.mapGap) {
+                valueText
+                map
+            }
 
         case .boxed:
             box
@@ -88,10 +100,13 @@ struct FileInfoRow: View {
             })
         } else {
             Button { onTap?() } label: {
-                boxed(HStack(alignment: .top, spacing: FileInfoRowModel.boxPadding) {
-                    valueText
-                    icon
-                        .frame(height: valueLineHeight)
+                boxed(VStack(spacing: FileInfoRowModel.mapGap) {
+                    HStack(alignment: .top, spacing: FileInfoRowModel.boxPadding) {
+                        valueText
+                        icon
+                            .frame(height: valueLineHeight)
+                    }
+                    map
                 })
             }
             .buttonStyle(.plain)
@@ -148,6 +163,16 @@ struct FileInfoRow: View {
             .foregroundColor(model.isSet ? .white : placeholderColor)
             .lineLimit(1)
             .frame(maxWidth: .infinity, minHeight: valueLineHeight, alignment: .leading)
+    }
+
+    /// Touches pass through the map, so a tap on it does what the row does.
+    @ViewBuilder private var map: some View {
+        if let mapCoordinates {
+            InfoLocationMap(coordinates: mapCoordinates)
+                .frame(height: FileInfoRowModel.mapHeight)
+                .clipShape(RoundedRectangle(cornerRadius: FileInfoRowModel.mapCornerRadius))
+                .allowsHitTesting(false)
+        }
     }
 
     private var icon: some View {

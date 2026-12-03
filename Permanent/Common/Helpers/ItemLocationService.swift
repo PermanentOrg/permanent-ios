@@ -5,6 +5,7 @@
 //  Created by Lucian Cerbu on 19.10.2026.
 //
 
+import CoreLocation
 import Foundation
 import os
 
@@ -43,6 +44,19 @@ struct ItemLocationService {
                 patchRecord(file, fields, done)
             }
         }, completion: completion)
+    }
+
+    /// Saves only the latitude and longitude of one item, so its address stays. Nil clears both.
+    func saveCoordinates(_ coordinates: CLLocationCoordinate2D?, to file: FileModel, completion: @escaping (Bool) -> Void) {
+        guard Self.hasStelaId(file) else {
+            completion(false)
+            return
+        }
+        let payload: [String: Any] = [
+            "latitude": coordinates.map { $0.latitude as Any } ?? NSNull(),
+            "longitude": coordinates.map { $0.longitude as Any } ?? NSNull()
+        ]
+        (file.type.isFolder ? patchFolder : patchRecord)(file, ["location": payload], completion)
     }
 
     /// The folder's location as Stela V2 sends it, on the main queue. Nil when the folder has none or the read fails.

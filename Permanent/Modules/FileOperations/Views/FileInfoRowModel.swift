@@ -40,6 +40,9 @@ struct FileInfoRowModel: Equatable {
     static let boxCornerRadius: CGFloat = 12
     static let iconSize: CGFloat = 24
     static let sideInset: CGFloat = 24
+    static let mapHeight: CGFloat = 160
+    static let mapGap: CGFloat = 12
+    static let mapCornerRadius: CGFloat = 4
     static let placeholderOpacity = 0.64
     static let borderOpacity = 0.32
 
@@ -54,13 +57,15 @@ struct FileInfoRowModel: Equatable {
         style == .boxed ? 16 : 24
     }
 
-    /// The row's height at the given text size: label, gap and value lines, plus the box around a boxed value.
-    static func height(for style: Style, lines: Int = 1, compatibleWith traits: UITraitCollection) -> CGFloat {
+    /// The row's height at the given text size: label, gap and value lines, plus the box around a boxed value,
+    /// plus the map under a Location value that has coordinates.
+    static func height(for style: Style, lines: Int = 1, hasMap: Bool = false, compatibleWith traits: UITraitCollection) -> CGFloat {
         let label = UIFontMetrics(forTextStyle: .caption1).scaledValue(for: labelLineHeight, compatibleWith: traits)
         let value = UIFontMetrics(forTextStyle: .subheadline).scaledValue(for: valueLineHeight, compatibleWith: traits)
         let box = style == .boxed ? 2 * boxPadding : 0
         let extraLines = CGFloat(max(lines, 1) - 1) * (value + lineGap)
-        return (label + labelGap + value + extraLines + box).rounded(.up)
+        let map = hasMap ? mapGap + mapHeight : 0
+        return (label + labelGap + value + extraLines + map + box).rounded(.up)
     }
 
     // MARK: - Content

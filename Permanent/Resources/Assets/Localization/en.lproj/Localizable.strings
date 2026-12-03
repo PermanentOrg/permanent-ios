@@ -234,7 +234,7 @@
 "Location" = "Location";
 "InfoAddDescription" = "Add description...";
 "InfoAddDateAndTime" = "Add date and time...";
-"InfoAddLocation" = "Add location...";
+"InfoAddLocation" = "Add coordinates...";
 "InfoEditHint" = "Double tap to edit";
 "PickADate" = "Pick a date";
 "PickATime" = "Pick a time";
@@ -293,3 +293,13 @@
 "ComplexDatePM" = "PM";
 "EditFileMetadataTitle" = "Edit file metadata";
 "EditingItemsCount" = "Editing %d items";
+"ChooseCoordinates" = "Choose coordinates";
+"CoordinatesPlaceholder" = "Add coordinates...";
+"Coordinates" = "Coordinates";
+"ClearCoordinates" = "Clear coordinates";
+"CoordinatesDiscardTitle" = "Discard changes?";
+"CoordinatesDiscardMessage" = "Your changes to the coordinates are not saved.";
+"Discard" = "Discard";
+"KeepEditing" = "Keep editing";
+"CoordinatesPinMoved" = "Pin moved to %@";
+"CoordinatesPinRemoved" = "Pin removed";
