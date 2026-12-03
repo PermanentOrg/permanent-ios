@@ -696,6 +696,11 @@
 		5EB66F042C872888000D4C82 /* AuthenticatorContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB66F032C872888000D4C82 /* AuthenticatorContainerView.swift */; };
 		5EB721132B35C9DC0036B28F /* RedeemVO.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB721122B35C9DC0036B28F /* RedeemVO.swift */; };
 		5EB721152B35CDAB0036B28F /* KeyboardResponder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB721142B35CDAB0036B28F /* KeyboardResponder.swift */; };
+		5EB7CAD330C0631600953316 /* CoordinatesText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB7CAD230C0631600953316 /* CoordinatesText.swift */; };
+		5EB7CAD530C0631600953316 /* ChooseCoordinatesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB7CAD430C0631600953316 /* ChooseCoordinatesViewModel.swift */; };
+		5EB7CAD730C0631600953316 /* ChooseCoordinatesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB7CAD630C0631600953316 /* ChooseCoordinatesView.swift */; };
+		5EB7CAD930C0631600953316 /* CoordinatesTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB7CAD830C0631600953316 /* CoordinatesTextTests.swift */; };
+		5EB7CADB30C0631600953316 /* ChooseCoordinatesViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EB7CADA30C0631600953316 /* ChooseCoordinatesViewModelTests.swift */; };
 		5EBA2B8326009D92005C7B12 /* FileDetailsMapViewCellCollectionViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EBA2B8126009D92005C7B12 /* FileDetailsMapViewCellCollectionViewCell.swift */; };
 		5EBA2B8426009D92005C7B12 /* FileDetailsMapViewCellCollectionViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 5EBA2B8226009D92005C7B12 /* FileDetailsMapViewCellCollectionViewCell.xib */; };
 		5EBAFCE42A154606005DB527 /* LegacyPlanningLoadingViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EBAFCE32A154606005DB527 /* LegacyPlanningLoadingViewController.swift */; };
@@ -714,6 +719,8 @@
 		5EC8C4B826D65006002A7ECC /* ArchivesEndpoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EC8C4B726D65006002A7ECC /* ArchivesEndpoint.swift */; };
 		5EC8C4BB26D6726B002A7ECC /* ArchiveScreenChooseArchiveDetailsTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EC8C4B926D6726B002A7ECC /* ArchiveScreenChooseArchiveDetailsTableViewCell.swift */; };
 		5EC8C4BC26D6726B002A7ECC /* ArchiveScreenChooseArchiveDetailsTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 5EC8C4BA26D6726B002A7ECC /* ArchiveScreenChooseArchiveDetailsTableViewCell.xib */; };
+		5ECA85CC30C06CC7006486DD /* CoordinatesPin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ECA85CB30C06CC7006486DD /* CoordinatesPin.swift */; };
+		5ECA85CE30C06CC7006486DD /* InfoLocationMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ECA85CD30C06CC7006486DD /* InfoLocationMap.swift */; };
 		5ECB0C912E856F15006EFDA7 /* RevokeBottomAlertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ECB0C902E856F15006EFDA7 /* RevokeBottomAlertView.swift */; };
 		5ECB0C922E856F15006EFDA7 /* RevokeBottomAlertView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ECB0C902E856F15006EFDA7 /* RevokeBottomAlertView.swift */; };
 		5ECBAF9D2A1B5EEE00FACFDF /* ArchiveSteward.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ECBAF9C2A1B5EED00FACFDF /* ArchiveSteward.swift */; };
@@ -822,6 +829,7 @@
 		5ED9B6582BB34D0A00A2F6F3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5ED9B6572BB34D0A00A2F6F3 /* PrivacyInfo.xcprivacy */; };
 		5ED9B6592BB34D0A00A2F6F3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5ED9B6572BB34D0A00A2F6F3 /* PrivacyInfo.xcprivacy */; };
 		5ED9B65A2BB34D0A00A2F6F3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5ED9B6572BB34D0A00A2F6F3 /* PrivacyInfo.xcprivacy */; };
+		5EDB532230C191FD00823614 /* MapViewLongPressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EDB532130C191FD00823614 /* MapViewLongPressTests.swift */; };
 		5EDDAE5A2A9E312E00415D9A /* EditDateAndTimeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EDDAE592A9E312E00415D9A /* EditDateAndTimeView.swift */; };
 		5EDDAE5E2A9F4A3E00415D9A /* EditDateAndTimeViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EDDAE5D2A9F4A3E00415D9A /* EditDateAndTimeViewModel.swift */; };
 		5EE068942B9F23B5004055A4 /* OnboardingWelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EE068932B9F23B4004055A4 /* OnboardingWelcomeView.swift */; };
@@ -1958,6 +1966,11 @@
 		5EB66F032C872888000D4C82 /* AuthenticatorContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticatorContainerView.swift; sourceTree = "<group>"; };
 		5EB721122B35C9DC0036B28F /* RedeemVO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedeemVO.swift; sourceTree = "<group>"; };
 		5EB721142B35CDAB0036B28F /* KeyboardResponder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardResponder.swift; sourceTree = "<group>"; };
+		5EB7CAD230C0631600953316 /* CoordinatesText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinatesText.swift; sourceTree = "<group>"; };
+		5EB7CAD430C0631600953316 /* ChooseCoordinatesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChooseCoordinatesViewModel.swift; sourceTree = "<group>"; };
+		5EB7CAD630C0631600953316 /* ChooseCoordinatesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChooseCoordinatesView.swift; sourceTree = "<group>"; };
+		5EB7CAD830C0631600953316 /* CoordinatesTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinatesTextTests.swift; sourceTree = "<group>"; };
+		5EB7CADA30C0631600953316 /* ChooseCoordinatesViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChooseCoordinatesViewModelTests.swift; sourceTree = "<group>"; };
 		5EBA2B8126009D92005C7B12 /* FileDetailsMapViewCellCollectionViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileDetailsMapViewCellCollectionViewCell.swift; sourceTree = "<group>"; };
 		5EBA2B8226009D92005C7B12 /* FileDetailsMapViewCellCollectionViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = FileDetailsMapViewCellCollectionViewCell.xib; sourceTree = "<group>"; };
 		5EBAFCE32A154606005DB527 /* LegacyPlanningLoadingViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyPlanningLoadingViewController.swift; sourceTree = "<group>"; };
@@ -1973,6 +1986,8 @@
 		5EC8C4B726D65006002A7ECC /* ArchivesEndpoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchivesEndpoint.swift; sourceTree = "<group>"; };
 		5EC8C4B926D6726B002A7ECC /* ArchiveScreenChooseArchiveDetailsTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveScreenChooseArchiveDetailsTableViewCell.swift; sourceTree = "<group>"; };
 		5EC8C4BA26D6726B002A7ECC /* ArchiveScreenChooseArchiveDetailsTableViewCell.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; path = ArchiveScreenChooseArchiveDetailsTableViewCell.xib; sourceTree = "<group>"; };
+		5ECA85CB30C06CC7006486DD /* CoordinatesPin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinatesPin.swift; sourceTree = "<group>"; };
+		5ECA85CD30C06CC7006486DD /* InfoLocationMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfoLocationMap.swift; sourceTree = "<group>"; };
 		5ECB0C902E856F15006EFDA7 /* RevokeBottomAlertView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevokeBottomAlertView.swift; sourceTree = "<group>"; };
 		5ECBAF9C2A1B5EED00FACFDF /* ArchiveSteward.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ArchiveSteward.swift; sourceTree = "<group>"; };
 		5ECBAFA22A1B640900FACFDF /* ArchiveStewardResponseTriggerType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveStewardResponseTriggerType.swift; sourceTree = "<group>"; };
@@ -2036,6 +2051,7 @@
 		5ED9A7B52BBF3294009BDD70 /* OnboardingSelectArchiveTypeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingSelectArchiveTypeView.swift; sourceTree = "<group>"; };
 		5ED9A7B72BBF3BD6009BDD70 /* ArchiveTypeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveTypeView.swift; sourceTree = "<group>"; };
 		5ED9B6572BB34D0A00A2F6F3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		5EDB532130C191FD00823614 /* MapViewLongPressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapViewLongPressTests.swift; sourceTree = "<group>"; };
 		5EDDAE592A9E312E00415D9A /* EditDateAndTimeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditDateAndTimeView.swift; sourceTree = "<group>"; };
 		5EDDAE5D2A9F4A3E00415D9A /* EditDateAndTimeViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditDateAndTimeViewModel.swift; sourceTree = "<group>"; };
 		5EE068932B9F23B4004055A4 /* OnboardingWelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingWelcomeView.swift; sourceTree = "<group>"; };
@@ -4097,6 +4113,9 @@
 				06F82D9E049D7EB8E387A2B3 /* SceneLifecycleTests.swift */,
 				5E2A880830B083CE00A0AE8A /* ListTimeTextTests.swift */,
 				5E2A880A30B083CE00A0AE8A /* UnknownMonthDateTests.swift */,
+				5EB7CAD830C0631600953316 /* CoordinatesTextTests.swift */,
+				5EB7CADA30C0631600953316 /* ChooseCoordinatesViewModelTests.swift */,
+				5EDB532130C191FD00823614 /* MapViewLongPressTests.swift */,
 			);
 			path = PermanentTests;
 			sourceTree = "<group>";
@@ -4247,6 +4266,7 @@
 				5E6673182A7A41D6001C49CC /* SequenceFilenameViewModel.swift */,
 				9295F3F22A9CC2C70061C9C9 /* AddLocationViewModel.swift */,
 				5EDDAE5D2A9F4A3E00415D9A /* EditDateAndTimeViewModel.swift */,
+				5EB7CAD430C0631600953316 /* ChooseCoordinatesViewModel.swift */,
 			);
 			path = ViewModels;
 			sourceTree = "<group>";
@@ -4404,6 +4424,7 @@
 				807A0FA7FD846C5DA2970D66 /* FileContextMenu.swift */,
 				5E04DAE02E3697C600D17F67 /* FileMoreMenuItemRow.swift */,
 				5E17680000000000000000A3 /* ImagePreviewStateOverlayView.swift */,
+				5ECA85CD30C06CC7006486DD /* InfoLocationMap.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -4630,6 +4651,7 @@
 			children = (
 				92B9886A2A9782AC0040941E /* AddLocationView.swift */,
 				92B9886D2A9783F30040941E /* MapView.swift */,
+				5EB7CAD630C0631600953316 /* ChooseCoordinatesView.swift */,
 			);
 			path = SetLocation;
 			sourceTree = "<group>";
@@ -4926,6 +4948,8 @@
 				5E744F9027E36EAA00A47D27 /* RCValues.swift */,
 				5ED3B3B529F7F4B2000CFF48 /* AppEnvironment.swift */,
 				5EB721142B35CDAB0036B28F /* KeyboardResponder.swift */,
+				5EB7CAD230C0631600953316 /* CoordinatesText.swift */,
+				5ECA85CB30C06CC7006486DD /* CoordinatesPin.swift */,
 			);
 			path = Helpers;
 			sourceTree = "<group>";
@@ -5737,6 +5761,7 @@
 				DEF21AD0B830ED3966AAAAEF /* FileActionConfirmationView.swift in Sources */,
 				5E4E1E5D309337D8007E980B /* DateTimeEntry.swift in Sources */,
 				6F65263B985012E21A61EF95 /* ContextMenuDeferral.swift in Sources */,
+				5ECA85CE30C06CC7006486DD /* InfoLocationMap.swift in Sources */,
 				7CC9CF8E0F47B2D81D59409D /* DropMoveProgress.swift in Sources */,
 				2EA142DA375E24F94FD138D3 /* DropProgressIsland.swift in Sources */,
 				46C8D73B5E2F01D8AFD53BE3 /* FileListDrag.swift in Sources */,
@@ -6066,6 +6091,7 @@
 				5E4E1E68309337FF007E980B /* PickADateSheet.swift in Sources */,
 				5E4E1E69309337FF007E980B /* ClearDateAndTimeRow.swift in Sources */,
 				5E4E1E6A309337FF007E980B /* DateTimeDigitsField.swift in Sources */,
+				5ECA85CC30C06CC7006486DD /* CoordinatesPin.swift in Sources */,
 				5E4E1E6B309337FF007E980B /* TimeFormatPill.swift in Sources */,
 				5E4E1E6C309337FF007E980B /* SheetCircleButton.swift in Sources */,
 				5EB66F022C872875000D4C82 /* LoginView.swift in Sources */,
@@ -6294,6 +6320,7 @@
 				5E624DC32947BECE002D6ECB /* FusionLoginResponse.swift in Sources */,
 				5E7A87F72C99C83D00228EB4 /* AuthImageForRightSidePageView.swift in Sources */,
 				BC62D57D254180D300E84DA9 /* FileInfo.swift in Sources */,
+				5EB7CAD330C0631600953316 /* CoordinatesText.swift in Sources */,
 				5E6C22272DD62DB10078A875 /* ChecklistCongratsView.swift in Sources */,
 				BC0D99C5256DB18500D29041 /* DrawerTableViewCell.swift in Sources */,
 				5EE3E11125A72ED0009BACA8 /* AccountSettingsViewController.swift in Sources */,
@@ -6302,6 +6329,7 @@
 				5E317C6D2E7C274E00DE5A77 /* ShareLinkV2Response.swift in Sources */,
 				5E086BEA2BEE4408007B1AF3 /* OnboardingItemView.swift in Sources */,
 				5E0AB9E32CAEB43F00C80A94 /* ForgotPasswordViewModel.swift in Sources */,
+				5EB7CAD730C0631600953316 /* ChooseCoordinatesView.swift in Sources */,
 				5EDDAE5A2A9E312E00415D9A /* EditDateAndTimeView.swift in Sources */,
 				5EB4C6382BD2F00100561F0F /* CustomBorderTextField.swift in Sources */,
 				5E865D0B2D40E709005B41B7 /* TwoStepChooseVerificationView.swift in Sources */,
@@ -6389,6 +6417,7 @@
 				5E98C9812E706A28002AEFA5 /* GeneralAccessView.swift in Sources */,
 				BC97A4692518E73300E43205 /* StringExtension.swift in Sources */,
 				5E0AA7F42C937747003FBCF2 /* NoTapAnimationStyle.swift in Sources */,
+				5EB7CAD530C0631600953316 /* ChooseCoordinatesViewModel.swift in Sources */,
 				06B0EB2824E67E6A003D90C6 /* UIColor.swift in Sources */,
 				5E8A3E5124F3AFCE00812361 /* PageViewModelDelegateInterface.swift in Sources */,
 				5E0CFF482F5104C1004151CE /* ShareFindArchiveByEmailViewModel.swift in Sources */,
@@ -6477,6 +6506,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5EB7CAD930C0631600953316 /* CoordinatesTextTests.swift in Sources */,
 				C4597644745244B7F753C00F /* ContextMenuDeferralTests.swift in Sources */,
 				F2C4F4832E3021E927704BFF /* FileListDragTests.swift in Sources */,
 				B7D736FB2405065BD3945F93 /* FloatingActionIslandTests.swift in Sources */,
@@ -6577,6 +6607,7 @@
 				5E7B9C222FB3169200C1D3D0 /* PublicArchiveViewModelTests.swift in Sources */,
 				5E7B9C232FB3169200C1D3D0 /* SharedFilesViewModelTests.swift in Sources */,
 				5E7B9BE72FB1C4A400C1D3D0 /* OnboardingCongratulationsViewRenderingTests.swift in Sources */,
+				5EDB532230C191FD00823614 /* MapViewLongPressTests.swift in Sources */,
 				5E7B9BE82FB1C4A400C1D3D0 /* ShareViewRenderingTests.swift in Sources */,
 				5E7B9BE92FB1C4A400C1D3D0 /* FilenameViewModelTests.swift in Sources */,
 				5E7B9BEA2FB1C4A400C1D3D0 /* SecurityMoreViewRenderingTests.swift in Sources */,
@@ -6628,6 +6659,7 @@
 				5E7B9BBB2FB139DF00C1D3D0 /* OnboardingPathAndChartTests.swift in Sources */,
 				5EC6236930AB7271006D9356 /* FileModelLegacyDateTests.swift in Sources */,
 				5E7B9BBC2FB139DF00C1D3D0 /* FilePreviewViewModelTests.swift in Sources */,
+				5EB7CADB30C0631600953316 /* ChooseCoordinatesViewModelTests.swift in Sources */,
 				5ECE8B7830ADFB1C0000DF56 /* ComplexDateTests.swift in Sources */,
 				5E7B9BBD2FB139DF00C1D3D0 /* PageViewModelTests.swift in Sources */,
 				5E7B9BBE2FB139DF00C1D3D0 /* AuthVerifyIdentityViewModelTests.swift in Sources */,

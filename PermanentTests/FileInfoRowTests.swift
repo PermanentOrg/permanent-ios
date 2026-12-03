@@ -22,7 +22,7 @@ struct FileInfoRowTests {
     ]
     private let titles: [Kind: String] = [.name: "Name", .description: "Description", .date: "Date", .location: "Location"]
     private let placeholders: [Kind: String] = [
-        .name: "", .description: "Add description...", .date: "Add date and time...", .location: "Add location..."
+        .name: "", .description: "Add description...", .date: "Add date and time...", .location: "Add coordinates..."
     ]
     private let defaultSize = UITraitCollection(preferredContentSizeCategory: .large)
 
@@ -93,6 +93,8 @@ struct FileInfoRowTests {
 
         #expect(FileInfoRowModel.height(for: .boxed, compatibleWith: defaultSize) == 72)
         #expect(FileInfoRowModel.height(for: .plain, compatibleWith: defaultSize) == 48)
+        #expect(FileInfoRowModel.height(for: .boxed, hasMap: true, compatibleWith: defaultSize) == 244)
+        #expect(FileInfoRowModel.height(for: .plain, hasMap: true, compatibleWith: defaultSize) == 220)
         #expect(FileInfoRowModel.height(for: .boxed, compatibleWith: larger) > 72)
         #expect(FileInfoRowModel.height(for: .plain, compatibleWith: larger) > 48)
         #expect(FileInfoRowModel.rowSpacing(for: .boxed) == 16)

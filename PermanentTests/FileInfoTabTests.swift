@@ -5,6 +5,7 @@
 //  Created by Lucian Cerbu on 28.10.2026.
 //
 
+import CoreLocation
 import Foundation
 import Testing
 import UIKit
@@ -30,14 +31,29 @@ struct FileInfoTabTests {
         #expect(cells(of: screen) == [.name, .description, .date, .location, .tags])
     }
 
-    @Test("A set location puts the map right after its row")
+    @Test("Saved coordinates show in decimal degrees, with the map in the row")
     func editorRowsWithCoordinates() throws {
         let screen = try makeScreen(fields: #""displayName": "B", \#(locationJSON)"#, permissions: [.read, .edit])
 
         let location = try #require(screen.infoRows().first { $0.kind == .location })
         #expect(location.isSet)
+        #expect(location.text == "35.410000, 138.870000")
+        let map = try #require(screen.infoTabMapCoordinates)
+        #expect(map.latitude == 35.41)
+        #expect(map.longitude == 138.87)
+        #expect(cells(of: screen) == [.name, .description, .date, .location, .tags])
+    }
+
+    @Test("An address with no coordinates still shows as the address, with no map", arguments: [
+        [Permission.read, .edit], [Permission.read]
+    ])
+    func addressOnlyRow(permissions: [Permission]) throws {
+        let address = #""location": { "id": "7", "name": "Yamanakako", "city": "Yamanashi", "country": "Japan" }"#
+        let screen = try makeScreen(fields: #""displayName": "B", \#(address)"#, permissions: permissions)
+
+        let location = try #require(screen.infoRows().first { $0.kind == .location })
         #expect(location.text.contains("Yamanakako"))
-        #expect(cells(of: screen) == [.name, .description, .date, .location, .locationMap, .tags])
+        #expect(screen.infoTabMapCoordinates == nil)
     }
 
     @Test("A member without the edit right sees only the rows that hold data, plain, name first")
@@ -53,7 +69,8 @@ struct FileInfoTabTests {
 
         let nameAndPlace = try makeScreen(fields: #""displayName": "C", \#(locationJSON)"#, permissions: [.read])
         #expect(nameAndPlace.infoRows().map(\.kind) == [.name, .location])
-        #expect(cells(of: nameAndPlace) == [.name, .location, .locationMap])
+        #expect(cells(of: nameAndPlace) == [.name, .location])
+        #expect(nameAndPlace.infoTabMapCoordinates != nil)
 
         let described = try makeScreen(fields: #""displayName": "C", "description": "Picnic""#, permissions: [.read])
         #expect(described.infoRows().map(\.kind) == [.name, .description])
@@ -377,7 +394,7 @@ struct FileInfoTabTests {
     }
 
     private func cells(of viewModel: FilePreviewViewModel) -> [CellType] {
-        FileDetailsViewController.infoCells(rows: viewModel.infoRows(), hasMap: viewModel.infoTabHasMap, hasTags: viewModel.infoTabHasTags)
+        FileDetailsViewController.infoCells(rows: viewModel.infoRows(), hasTags: viewModel.infoTabHasTags)
     }
 
     private func save(name: String, in viewModel: FilePreviewViewModel) async -> Bool? {

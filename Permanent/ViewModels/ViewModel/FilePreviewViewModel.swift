@@ -5,6 +5,7 @@
 //  Created by Lucian Cerbu on 22.02.2021.
 //
 
+import CoreLocation
 import UIKit
 import WebKit
 import AVKit
@@ -458,7 +459,7 @@ class FilePreviewViewModel: ViewModelInterface {
             (.name, record?.displayName ?? name),
             (.description, record?.recordVODescription),
             (.date, infoRowDate()),
-            (.location, record?.locnVO.map { getAddressString([$0.addressText], false) })
+            (.location, record?.locnVO.map(locationRowText))
         ]
         let complexDate = infoRowComplexDate()
         return values.compactMap { kind, value in
@@ -492,9 +493,18 @@ class FilePreviewViewModel: ViewModelInterface {
         return DateUtils.infoRowDate(displayTime: record?.displayTime, legacy: record?.displayDT, zoneAbbreviation: suffix)
     }
 
-    /// True when the Info tab shows the map: the record has coordinates.
-    var infoTabHasMap: Bool {
-        recordVO?.recordVO?.locnVO?.latitude != nil && recordVO?.recordVO?.locnVO?.longitude != nil
+    /// The Location row's text: the coordinates in decimal degrees, else the address of a location that has none.
+    private func locationRowText(_ location: LocnVO) -> String {
+        guard let latitude = location.latitude, let longitude = location.longitude else {
+            return getAddressString([location.addressText], false)
+        }
+        return CoordinatesText.decimalDegrees(CLLocationCoordinate2D(latitude: latitude, longitude: longitude))
+    }
+
+    /// The place of the map in the Info tab's Location row: the record's coordinates, when it has them.
+    var infoTabMapCoordinates: CLLocationCoordinate2D? {
+        guard let latitude = recordVO?.recordVO?.locnVO?.latitude, let longitude = recordVO?.recordVO?.locnVO?.longitude else { return nil }
+        return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }
 
     /// True when the Info tab shows the tags row: the member can add tags, or the record has some to show.
@@ -540,6 +550,33 @@ class FilePreviewViewModel: ViewModelInterface {
             } else {
                 ItemLocationService.logger.notice("Location not saved through Stela V2, saving through V1.")
                 self.updateV1(file: file, name: nil, description: nil, date: nil, location: location, completion: completion) // failsafe
+            }
+        }
+    }
+
+    /// Saves the coordinates and keeps the address; nil removes them. A failed set retries once through V1 with
+    /// the record's own location. V1 cannot remove coordinates, so a failed clear answers false.
+    func saveCoordinates(_ coordinates: CLLocationCoordinate2D?, completion: @escaping (Bool) -> Void) {
+        let file = file
+        var service = ItemLocationService()
+        service.patchRecord = { [weak self] file, fields, done in
+            guard let self = self else { done(false); return }
+            self.sendPatchRecord(recordId: file.recordId, fields: fields, completion: done)
+        }
+        service.saveCoordinates(coordinates, to: file) { [weak self] succeeded in
+            DispatchQueue.main.async {
+                guard let self = self else { completion(false); return }
+                if succeeded {
+                    self.getRecord(file: file) { _ in
+                        NotificationCenter.default.post(name: .filePreviewVMDidSaveData, object: self)
+                        completion(true)
+                    }
+                } else if let coordinates, let location = (self.recordVO?.recordVO?.locnVO ?? LocnVO.empty)?.moved(to: coordinates) {
+                    ItemLocationService.logger.notice("Coordinates not saved through Stela V2, saving through V1.")
+                    self.updateV1(file: file, name: nil, description: nil, date: nil, location: location, completion: completion) // failsafe
+                } else {
+                    completion(false)
+                }
             }
         }
     }
