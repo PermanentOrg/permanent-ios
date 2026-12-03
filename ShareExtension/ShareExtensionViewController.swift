@@ -153,14 +153,7 @@ class ShareExtensionViewController: BaseViewController<ShareExtensionViewModel> 
     }
     
     private func showStorageQuotaExceededAlert() {
-        let alert = UIAlertController(
-            title: "Storage Full", 
-            message: "You don't have enough storage space to upload these files. Please free up space or upgrade your storage plan in the Permanent app.", 
-            preferredStyle: .alert
-        )
-        alert.addAction(UIAlertAction(title: "OK", style: .default, handler: { _ in
-            self.didTapCancel()
-        }))
+        let alert = UIViewController.quotaExceededAlert(onOK: { self.didTapCancel() })
         if view.window != nil {
             present(alert, animated: true)
         } else {
