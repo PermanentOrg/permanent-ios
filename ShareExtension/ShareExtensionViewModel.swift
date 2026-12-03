@@ -19,7 +19,7 @@ enum StorageQuotaError: Error {
     var localizedDescription: String {
         switch self {
         case .insufficientSpace:
-            return "Not enough storage space available. Please free up space or upgrade your storage plan."
+            return "Not enough storage space available."
 
         case .apiError:
             return "Unable to check storage space. Please try again."
