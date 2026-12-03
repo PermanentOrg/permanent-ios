@@ -763,6 +763,7 @@
 		5ECF1DC42B7520E20086EF21 /* Usual-MediumItalic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5ECF1DB12B7520E20086EF21 /* Usual-MediumItalic.ttf */; };
 		5ECF1DC52B7520E20086EF21 /* Usual-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5ECF1DB22B7520E20086EF21 /* Usual-Regular.ttf */; };
 		5ECF1DC62B7520E20086EF21 /* Usual-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5ECF1DB22B7520E20086EF21 /* Usual-Regular.ttf */; };
+		5ECF2AB930C1ACB7002AE607 /* QuotaExceededAlertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ECF2AB830C1ACB7002AE607 /* QuotaExceededAlertTests.swift */; };
 		5ED06F41286B2BD5006C126B /* ShareExtensionViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ED06F40286B2BD5006C126B /* ShareExtensionViewController.swift */; };
 		5ED06F44286B2BD5006C126B /* MainInterface.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 5ED06F42286B2BD5006C126B /* MainInterface.storyboard */; };
 		5ED06F48286B2BD5006C126B /* ShareExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 5ED06F3E286B2BD5006C126B /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -2011,6 +2012,7 @@
 		5ECF1DB02B7520E10086EF21 /* Usual-BoldItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Usual-BoldItalic.ttf"; sourceTree = "<group>"; };
 		5ECF1DB12B7520E20086EF21 /* Usual-MediumItalic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Usual-MediumItalic.ttf"; sourceTree = "<group>"; };
 		5ECF1DB22B7520E20086EF21 /* Usual-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Usual-Regular.ttf"; sourceTree = "<group>"; };
+		5ECF2AB830C1ACB7002AE607 /* QuotaExceededAlertTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuotaExceededAlertTests.swift; sourceTree = "<group>"; };
 		5ED06F3E286B2BD5006C126B /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5ED06F40286B2BD5006C126B /* ShareExtensionViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareExtensionViewController.swift; sourceTree = "<group>"; };
 		5ED06F43286B2BD5006C126B /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/MainInterface.storyboard; sourceTree = "<group>"; };
@@ -4116,6 +4118,7 @@
 				5EB7CAD830C0631600953316 /* CoordinatesTextTests.swift */,
 				5EB7CADA30C0631600953316 /* ChooseCoordinatesViewModelTests.swift */,
 				5EDB532130C191FD00823614 /* MapViewLongPressTests.swift */,
+				5ECF2AB830C1ACB7002AE607 /* QuotaExceededAlertTests.swift */,
 			);
 			path = PermanentTests;
 			sourceTree = "<group>";
@@ -6599,6 +6602,7 @@
 				5E7B9BE32FB1C4A400C1D3D0 /* AuthSecurityViewRenderingTests.swift in Sources */,
 				5E7B9BE42FB1C4A400C1D3D0 /* TwoStepVerificationViewRenderingTests.swift in Sources */,
 				5E7B9BE52FB1C4A400C1D3D0 /* RenameAndStorageViewRenderingTests.swift in Sources */,
+				5ECF2AB930C1ACB7002AE607 /* QuotaExceededAlertTests.swift in Sources */,
 				5E4E1E8930938F62007E980B /* TimeZoneCatalogTests.swift in Sources */,
 				5E4E1E8A30938F62007E980B /* TimeZonePickerViewTests.swift in Sources */,
 				5ECE8B8730B4872F0000DF56 /* FileMenuHeaderDetailLineTests.swift in Sources */,

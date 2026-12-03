@@ -32,12 +32,12 @@ class SettingsMenuNavigationUITests: BaseUITestCase {
             settings.accountOption.tap()
         }
 
-        // Storage + its 3 sub-options.
+        // Storage + its 2 sub-options.
         visit(privateFilesPage: privateFilesPage) { settings in
             settings.storageOption.tap()
             sleep(3)
 
-            walkSubOption(settings.storageAddOption)
+            XCTAssertFalse(settings.storageAddOption.exists)
             walkSubOption(settings.storageGiftOption)
             walkSubOption(settings.storageRedeemOption)
         }

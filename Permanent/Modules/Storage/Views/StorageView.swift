@@ -71,13 +71,14 @@ struct StorageView: View {
             }
             VStack {
                 GradientProgressBarView(value: viewModel.spaceUsedReadable, maxValue: viewModel.spaceTotalReadable, sizeRatio: viewModel.spaceRatio, colorScheme: .gradientWithWhiteBar)
-                Button {
-                    viewModel.addStorageIsPresented = true
-                } label: {
-                    CustomListItemView(image: Image(.storagePlus), titleText: "Add storage", descText: "Increase your space easily by adding more storage.", showRectangle: false)
-                }
-                .accessibilityIdentifier("storageAddOption")
-                Divider()
+                // Storage is not sold in the app, so the Add storage row is off.
+//                Button {
+//                    viewModel.addStorageIsPresented = true
+//                } label: {
+//                    CustomListItemView(image: Image(.storagePlus), titleText: "Add storage", descText: "Increase your space easily by adding more storage.", showRectangle: false)
+//                }
+//                .accessibilityIdentifier("storageAddOption")
+//                Divider()
                 Button {
                     viewModel.giftStorageIsPresented = true
                 } label: {
