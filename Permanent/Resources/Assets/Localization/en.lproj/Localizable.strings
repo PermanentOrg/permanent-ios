@@ -293,6 +293,6 @@
 "ComplexDatePM" = "PM";
 "EditFileMetadataTitle" = "Edit file metadata";
 "EditingItemsCount" = "Editing %d items";
-"Quota Exceeded" = "Quota Exceeded";
+"Storage Balance Exceeded" = "Storage Balance Exceeded";
 "Your archive is full. New uploads are paused." = "Your archive is full. New uploads are paused.";
 "OK" = "OK";
