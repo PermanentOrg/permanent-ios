@@ -109,7 +109,7 @@ extension UIViewController {
     /// The full-archive alert of the app and the share extension. It offers no way to buy storage.
     static func quotaExceededAlert(onOK: (() -> Void)? = nil) -> UIAlertController {
         let alert = UIAlertController(
-            title: "Quota Exceeded".localized(),
+            title: "Storage Balance Exceeded".localized(),
             message: "Your archive is full. New uploads are paused.".localized(),
             preferredStyle: .alert
         )

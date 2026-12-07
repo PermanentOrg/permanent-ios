@@ -303,6 +303,6 @@
 "KeepEditing" = "Keep editing";
 "CoordinatesPinMoved" = "Pin moved to %@";
 "CoordinatesPinRemoved" = "Pin removed";
-"Quota Exceeded" = "Quota Exceeded";
+"Storage Balance Exceeded" = "Storage Balance Exceeded";
 "Your archive is full. New uploads are paused." = "Your archive is full. New uploads are paused.";
 "OK" = "OK";
