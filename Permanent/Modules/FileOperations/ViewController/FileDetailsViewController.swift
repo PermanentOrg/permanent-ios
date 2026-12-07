@@ -63,6 +63,7 @@ class FileDetailsViewController: BaseViewController<FilePreviewViewModel> {
 
         collectionView.collectionViewLayout = layout
         collectionView.backgroundColor = .black
+        collectionView.showsVerticalScrollIndicator = false
 
         collectionView.register(FileDetailsTopCollectionViewCell.nib(), forCellWithReuseIdentifier: FileDetailsTopCollectionViewCell.identifier)
         collectionView.register(FileDetailsMenuCollectionViewCell.nib(), forCellWithReuseIdentifier: FileDetailsMenuCollectionViewCell.identifier)

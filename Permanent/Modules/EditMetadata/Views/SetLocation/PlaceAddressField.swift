@@ -28,6 +28,8 @@ struct PlaceAddressField: View {
     var isSearch = false
     var capitalization: TextInputAutocapitalization = .words
     var startsFocused = false
+    /// Told when the field gets the keyboard.
+    var onFocus: (() -> Void)?
 
     @FocusState private var isFocused: Bool
     @ScaledMetric(relativeTo: .subheadline) private var clearSize = 24.0
@@ -69,6 +71,9 @@ struct PlaceAddressField: View {
         .modifier(Box(size: size, isFocused: isFocused))
         .contentShape(Rectangle())
         .onTapGesture { isFocused = true }
+        .onChange(of: isFocused) { focused in
+            if focused { onFocus?() }
+        }
         .onAppear {
             if startsFocused { isFocused = true }
         }

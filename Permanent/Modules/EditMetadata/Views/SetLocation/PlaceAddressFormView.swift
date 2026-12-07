@@ -8,37 +8,47 @@
 import SwiftUI
 
 /// The form of the place sheet: the place name, the five address lines, the clear row, and Cancel and Save
-/// at the bottom. A picked place shows its name as a chip under a "Place name" label.
+/// at the bottom. The "Place name" section title stays above the name: a picked place shows its name as a
+/// chip, and the field takes the chip's place when the member removes it.
 struct PlaceAddressFormView: View {
     @ObservedObject var viewModel: PlaceAddressViewModel
     let onCancel: () -> Void
 
     @ScaledMetric(relativeTo: .subheadline) private var removeSize = 24.0
+    /// The height of the fade above Cancel and Save.
+    private static let fadeHeight: CGFloat = 48
+    private static let countryID = "country"
 
     var body: some View {
-        ScrollView {
+        ScrollViewReader { scroller in
+            form(scroller)
+        }
+    }
+
+    private func form(_ scroller: ScrollViewProxy) -> some View {
+        ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 24) {
+                capsLabel("PlaceNameLabel".localized())
                 if viewModel.showsNameChip {
-                    capsLabel("PlaceNameLabel".localized())
                     nameChip
                 } else {
-                    field(.name, icon: "place_name_icon", prompt: "PlaceNamePrompt".localized(), size: .large)
-                        .padding(.top, 8)
+                    field(.name, scroller, icon: "place_name_icon", prompt: "PlaceNamePrompt".localized(), size: .large)
                 }
                 capsLabel("PlaceAddressLabel".localized())
                 VStack(spacing: 16) {
-                    field(.address, icon: "place_street_icon", prompt: "PlaceStreetPrompt".localized())
-                    field(.city, icon: "place_city_icon", prompt: "PlaceCityPrompt".localized())
-                    field(.state, icon: "place_state_icon", prompt: "PlaceStatePrompt".localized())
-                    field(.postalCode, icon: "place_postal_code_icon", prompt: "PlacePostalCodePrompt".localized(), capitalization: .characters)
+                    field(.address, scroller, icon: "place_street_icon", prompt: "PlaceStreetPrompt".localized())
+                    field(.city, scroller, icon: "place_city_icon", prompt: "PlaceCityPrompt".localized())
+                    field(.state, scroller, icon: "place_state_icon", prompt: "PlaceStatePrompt".localized())
+                    field(.postalCode, scroller, icon: "place_postal_code_icon", prompt: "PlacePostalCodePrompt".localized(), capitalization: .characters)
                     countryRow
+                        .id(Self.countryID)
                 }
                 if viewModel.showsClear || viewModel.showsSearchRow {
                     Rectangle()
                         .fill(Color.blue50)
                         .frame(height: 1)
                 }
-                VStack(spacing: 0) {
+                VStack(spacing: 16) {
                     if viewModel.showsClear {
                         PlaceActionRow(icon: Image("place_clear_icon"), title: "PlaceClear".localized(), color: .error500, opensScreen: false) {
                             viewModel.clear()
@@ -54,9 +64,15 @@ struct PlaceAddressFormView: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
             .disabled(viewModel.isSaving)
+            // A tap outside a field closes the keyboard. A field and a row take their own taps first.
+            .contentShape(Rectangle())
+            .onTapGesture {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
         }
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) { buttons }
+        .bouncesOnlyWhenContentIsLonger()
+        .scrollEdgeBar(edge: .bottom) { buttons }
     }
 
     // MARK: - Parts
@@ -72,11 +88,32 @@ struct PlaceAddressFormView: View {
     }
 
     private func field(
-        _ field: PlaceAddressViewModel.Field, icon: String, prompt: String,
+        _ field: PlaceAddressViewModel.Field, _ scroller: ScrollViewProxy, icon: String, prompt: String,
         size: PlaceAddressField.Size = .regular, capitalization: TextInputAutocapitalization = .words
     ) -> some View {
         let typed = Binding(get: { viewModel.text(of: field) }, set: { viewModel.type($0, in: field) })
-        return PlaceAddressField(icon: .asset(icon), prompt: prompt, label: prompt, text: typed, size: size, capitalization: capitalization)
+        return PlaceAddressField(
+            icon: .asset(icon), prompt: prompt, label: prompt, text: typed, size: size, capitalization: capitalization,
+            onFocus: { showNext(after: field, scroller) }
+        )
+        .id(field)
+    }
+
+    /// Brings the line after the field in use above the buttons, so the member sees where to tap next.
+    /// It waits for the keyboard to come up.
+    private func showNext(after field: PlaceAddressViewModel.Field, _ scroller: ScrollViewProxy) {
+        let fields = PlaceAddressViewModel.Field.allCases
+        let next: AnyHashable
+        if let index = fields.firstIndex(of: field), index + 1 < fields.count {
+            next = fields[index + 1]
+        } else {
+            next = Self.countryID
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                scroller.scrollTo(next, anchor: .bottom)
+            }
+        }
     }
 
     /// The picked place's name on a pale ground, with an × that removes it.
@@ -153,7 +190,17 @@ struct PlaceAddressFormView: View {
         }
         .font(.custom("Usual-Medium", size: 14, relativeTo: .subheadline))
         .dynamicTypeSize(...DynamicTypeSize.large)
-        .padding(24)
-        .background(.ultraThinMaterial)
+        .padding([.horizontal, .bottom], 24)
+        // More room above the buttons: a field fades to white there, before it touches them.
+        .padding(.top, Self.fadeHeight)
+        .background(
+            VStack(spacing: 0) {
+                LinearGradient(colors: [Color.white.opacity(0), .white], startPoint: .top, endPoint: .bottom)
+                    .frame(height: Self.fadeHeight)
+                Color.white
+            }
+            .ignoresSafeArea(edges: .bottom)
+            .allowsHitTesting(false)
+        )
     }
 }

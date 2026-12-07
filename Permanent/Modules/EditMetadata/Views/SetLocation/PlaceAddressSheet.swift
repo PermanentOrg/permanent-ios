@@ -8,7 +8,7 @@
 import SwiftUI
 
 /// The place and address sheet: a header with the back arrow and the X, over the search, the form or the
-/// country list.
+/// country list. The header is a bar at the top edge, so the screen scrolls under it.
 struct PlaceAddressSheet: View {
     @StateObject var viewModel: PlaceAddressViewModel
     /// Told whether the place was saved; the presenter closes the sheet.
@@ -17,11 +17,12 @@ struct PlaceAddressSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
+        ZStack {
             screen
                 .transition(.opacity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .scrollEdgeBar(edge: .top) { header }
         .background(Color.white.ignoresSafeArea())
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: viewModel.screens)
         .interactiveDismissDisabled(viewModel.losesChangesOnClose || viewModel.isSaving)
