@@ -450,23 +450,27 @@ class FilePreviewViewModel: ViewModelInterface {
         update(file: file, name: nil, description: typed, date: nil, location: nil, completion: completion)
     }
 
-    /// The Info tab's rows, in order. A member with the edit right gets all four, boxed; another member only the
-    /// rows that hold a value, plain. A complex date gives every member the web-only Date row.
-    func infoRows() -> [FileInfoRowModel] {
+    /// The Info tab's rows, in order: all four, boxed, with the edit right; else only the rows with a value, plain.
+    /// A complex date gives the web-only Date row. With `showsPlace` the Location value is the coordinates alone.
+    func infoRows(showsPlace: Bool = FeatureFlags.shared.showsPlaceAndAddress) -> [FileInfoRowModel] {
         let record = recordVO?.recordVO
         let style: FileInfoRowModel.Style = isEditable ? .boxed : .plain
         let values: [(FileInfoRowModel.Kind, String?)] = [
             (.name, record?.displayName ?? name),
             (.description, record?.recordVODescription),
             (.date, infoRowDate()),
-            (.location, record?.locnVO.map(locationRowText))
+            (.location, record?.locnVO.flatMap { locationRowText($0, coordinatesOnly: showsPlace) })
         ]
         let complexDate = infoRowComplexDate()
         return values.compactMap { kind, value in
             let rowComplexDate = kind == .date ? complexDate : nil
             let shown = rowComplexDate?.infoText ?? value
-            let row = FileInfoRowModel(kind: kind, value: shown, style: style, complexDate: rowComplexDate)
-            return isEditable || row.isSet ? row : nil
+            var row = FileInfoRowModel(kind: kind, value: shown, style: style, complexDate: rowComplexDate)
+            if kind == .location, showsPlace {
+                let saved = PlaceAddress(location: record?.locnVO)
+                row.place = FileInfoRowModel.Place(name: saved.rowName, address: saved.rowAddress)
+            }
+            return isEditable || row.isSet || row.place?.isSet == true ? row : nil
         }
     }
 
@@ -494,9 +498,9 @@ class FilePreviewViewModel: ViewModelInterface {
     }
 
     /// The Location row's text: the coordinates in decimal degrees, else the address of a location that has none.
-    private func locationRowText(_ location: LocnVO) -> String {
+    private func locationRowText(_ location: LocnVO, coordinatesOnly: Bool) -> String? {
         guard let latitude = location.latitude, let longitude = location.longitude else {
-            return getAddressString([location.addressText], false)
+            return coordinatesOnly ? nil : getAddressString([location.addressText], false)
         }
         return CoordinatesText.decimalDegrees(CLLocationCoordinate2D(latitude: latitude, longitude: longitude))
     }
@@ -576,6 +580,26 @@ class FilePreviewViewModel: ViewModelInterface {
                     self.updateV1(file: file, name: nil, description: nil, date: nil, location: location, completion: completion) // failsafe
                 } else {
                     completion(false)
+                }
+            }
+        }
+    }
+
+    /// Saves the place name and address and keeps the coordinates. A failed save answers false; the old V1 save
+    /// cannot clear a field, so there is no retry through it.
+    func savePlace(_ place: PlaceAddress, completion: @escaping (Bool) -> Void) {
+        let file = file
+        var service = ItemLocationService()
+        service.patchRecord = { [weak self] file, fields, done in
+            guard let self = self else { done(false); return }
+            self.sendPatchRecord(recordId: file.recordId, fields: fields, completion: done)
+        }
+        service.savePlace(place, to: file) { [weak self] succeeded in
+            DispatchQueue.main.async {
+                guard let self = self, succeeded else { completion(false); return }
+                self.getRecord(file: file) { _ in
+                    NotificationCenter.default.post(name: .filePreviewVMDidSaveData, object: self)
+                    completion(true)
                 }
             }
         }

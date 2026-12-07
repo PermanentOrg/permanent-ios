@@ -101,6 +101,104 @@ struct FileInfoRowTests {
         #expect(FileInfoRowModel.rowSpacing(for: .plain) == 24)
     }
 
+    // MARK: - The place line
+
+    private let westin = FileInfoRowModel.Place(
+        name: "The Westin Houston Downtown", address: "1520 Texas Ave, Houston, Texas 77002, United States of America", addressLines: 2
+    )
+
+    @Test("A boxed Location row with a place has two buttons: the coordinates, then the place with a pencil")
+    func boxedPlaceLine() {
+        var row = FileInfoRowModel(kind: .location, value: "48.858370, 2.294481", style: .boxed)
+        row.place = westin
+
+        #expect(row.hasPlaceButton)
+        #expect(row.text == "48.858370, 2.294481")
+        #expect(row.iconName == "square.and.pencil")
+        #expect(row.placeIconName == "square.and.pencil")
+        #expect(row.accessibilityLabel == "Location, 48.858370, 2.294481")
+        #expect(row.placeAccessibilityLabel
+            == "Place and address, The Westin Houston Downtown, 1520 Texas Ave, Houston, Texas 77002, United States of America")
+        #expect(westin.textLines == 3)
+    }
+
+    @Test("A boxed Location row with no place asks for one with a plus, under its own coordinates line")
+    func boxedEmptyPlaceLine() {
+        var row = FileInfoRowModel(kind: .location, value: nil, style: .boxed)
+        row.place = FileInfoRowModel.Place()
+
+        #expect(row.text == "Add coordinates...")
+        #expect(row.iconName == "plus")
+        #expect(row.placePlaceholder == "Add a place or address...")
+        #expect(row.placeIconName == "plus")
+        #expect(row.placeAccessibilityLabel == "Place and address, Add a place or address...")
+        #expect(row.place?.textLines == 0)
+    }
+
+    @Test("A plain Location row with a place is one element that reads the coordinates, then the place")
+    func plainPlaceLine() {
+        var row = FileInfoRowModel(kind: .location, value: "48.858370, 2.294481", style: .plain)
+        row.place = FileInfoRowModel.Place(name: "Old family farm", address: "Houston")
+
+        #expect(!row.hasPlaceButton)
+        #expect(!row.isButton)
+        #expect(row.accessibilityLabel == "Location, 48.858370, 2.294481, Old family farm, Houston")
+
+        var placeOnly = FileInfoRowModel(kind: .location, value: nil, style: .plain)
+        placeOnly.place = FileInfoRowModel.Place(name: "Old family farm")
+        #expect(placeOnly.accessibilityLabel == "Location, Old family farm")
+    }
+
+    @Test("A row with no place line is as it was: one value line and no place button", arguments: Style.allCases)
+    func noPlaceLine(style: Style) {
+        let row = FileInfoRowModel(kind: .location, value: "Yamanakako, Japan", style: style)
+
+        #expect(row.place == nil)
+        #expect(!row.hasPlaceButton)
+        #expect(row.accessibilityLabel == "Location, Yamanakako, Japan")
+    }
+
+    @Test("The place line adds a thin line and its text lines to a boxed row; a plain row counts only lines with a value")
+    func locationHeights() {
+        let boxed = { FileInfoRowModel.locationHeight(for: .boxed, hasCoordinates: $0, placeLines: $1, hasMap: $2, compatibleWith: defaultSize) }
+        let plain = { FileInfoRowModel.locationHeight(for: .plain, hasCoordinates: $0, placeLines: $1, hasMap: $2, compatibleWith: defaultSize) }
+
+        #expect(boxed(false, 0, false) == 121, "coordinates line, 12, thin line, 12, the placeholder line")
+        #expect(boxed(true, 1, false) == 121)
+        #expect(boxed(true, 3, true) == 341)
+        #expect(plain(true, 0, false) == 48)
+        #expect(plain(false, 2, false) == 72)
+        #expect(plain(true, 3, true) == 300)
+    }
+
+    @Test("A short address takes one line and a long one wraps, three lines at most")
+    func addressLines() {
+        let count = { FileInfoRowModel.addressLineCount($0, rowWidth: 342, style: .boxed, compatibleWith: defaultSize) }
+
+        #expect(count("Houston") == 1)
+        #expect(count("1520 Texas Ave, Houston, Texas 77002, United States of America") == 2)
+        #expect(count(String(repeating: "Saint Vincent and the Grenadines, ", count: 12)) == 3)
+    }
+
+    @Test("A hosted Location row with the place line is as tall as its model says", arguments: Style.allCases)
+    func hostedPlaceRowMatchesTheModelHeight(style: Style) {
+        var model = FileInfoRowModel(kind: .location, value: "48.858370, 2.294481", style: style)
+        let address = "1520 Texas Ave, Houston, Texas 77002, United States of America"
+        let width: CGFloat = 342
+        let host = UIHostingController(rootView: FileInfoRow(model: model))
+        host.loadViewIfNeeded()
+        let lines = FileInfoRowModel.addressLineCount(address, rowWidth: width, style: style, compatibleWith: host.traitCollection)
+        model.place = FileInfoRowModel.Place(name: "The Westin Houston Downtown", address: address, addressLines: lines)
+        host.rootView = FileInfoRow(model: model)
+
+        let fitted = host.sizeThatFits(in: CGSize(width: width, height: 1000)).height
+        let expected = FileInfoRowModel.locationHeight(
+            for: style, hasCoordinates: true, placeLines: 1 + lines, hasMap: false, compatibleWith: host.traitCollection
+        )
+
+        #expect(abs(fitted - expected) <= 1, "fitted \(fitted), model \(expected)")
+    }
+
     @Test("A hosted row is as tall as its model says", arguments: Style.allCases)
     func hostedRowMatchesTheModelHeight(style: Style) {
         let model = FileInfoRowModel(kind: .name, value: "August_Hike_003", style: style)

@@ -59,6 +59,15 @@ struct ItemLocationService {
         (file.type.isFolder ? patchFolder : patchRecord)(file, ["location": payload], completion)
     }
 
+    /// Saves only the place name and the address texts of one item, so its coordinates stay. An empty text clears its field.
+    func savePlace(_ place: PlaceAddress, to file: FileModel, completion: @escaping (Bool) -> Void) {
+        guard Self.hasStelaId(file) else {
+            completion(false)
+            return
+        }
+        (file.type.isFolder ? patchFolder : patchRecord)(file, ["location": place.stelaFields], completion)
+    }
+
     /// The folder's location as Stela V2 sends it, on the main queue. Nil when the folder has none or the read fails.
     func folderLocation(folderId: Int, completion: @escaping (LocnVO?) -> Void) {
         fetchFolder(String(folderId)) { result in
