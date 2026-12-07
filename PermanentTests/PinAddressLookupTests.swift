@@ -181,7 +181,7 @@ struct PinAddressLookupTests {
     // MARK: - Helpers
 
     private func picked(_ name: String?, _ parts: [Part]) -> LocnVO? {
-        let addressParts = parts.map { PinAddressLookup.AddressPart(types: $0.types, name: $0.name) }
+        let addressParts = parts.map { PinAddressLookup.AddressPart(types: $0.types, name: $0.name, shortName: nil) }
         return PinAddressLookup.locnVO(placeName: name, parts: addressParts, latitude: 45.6427, longitude: 25.5887)
     }
 

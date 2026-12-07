@@ -16,6 +16,8 @@ final class FeatureFlags {
     static let edtfDateName = "edtf-date"
     /// On, a folder's date can be set from the app. Off until the server stops changing it when a file is added.
     static let folderDateEditName = "folder-date-edit"
+    /// On, the Info tab shows the place and address line under the coordinates, as web shows its new location picker.
+    static let uncertainLocationsName = "uncertain-locations"
 
     /// The fetch, replaceable by a test: it answers with the names that are on, or an error.
     var listRequest: (@escaping (Result<[String], Error>) -> Void) -> Void = FeatureFlags.fetchFromServer
@@ -35,6 +37,10 @@ final class FeatureFlags {
 
     var editsFolderDates: Bool {
         isEnabled(Self.folderDateEditName)
+    }
+
+    var showsPlaceAndAddress: Bool {
+        isEnabled(Self.uncertainLocationsName)
     }
 
     func isEnabled(_ name: String) -> Bool {

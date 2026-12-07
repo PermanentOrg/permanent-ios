@@ -13,7 +13,8 @@ import GooglePlaces
 /// Turns a map pin into an address on the phone. The old server lookup answers only when the phone lookup fails.
 struct PinAddressLookup {
     typealias Address = (street: String?, city: String?, state: String?, postalCode: String?, country: String?)
-    typealias AddressPart = (types: [String], name: String)
+    /// One part of a place's address: its long name, and its short name, which for a country is the ISO code.
+    typealias AddressPart = (types: [String], name: String, shortName: String?)
 
     /// What a place picked from the search must carry to be saved without a lookup.
     static let placeFields: GMSPlaceField = [.name, .coordinate, .addressComponents]
@@ -98,7 +99,7 @@ struct PinAddressLookup {
     }
 
     static func locnVO(from place: GMSPlace) -> LocnVO? {
-        let parts = (place.addressComponents ?? []).map { AddressPart(types: $0.types, name: $0.name) }
+        let parts = (place.addressComponents ?? []).map { AddressPart(types: $0.types, name: $0.name, shortName: $0.shortName) }
         return locnVO(placeName: place.name, parts: parts, latitude: place.coordinate.latitude, longitude: place.coordinate.longitude)
     }
 }

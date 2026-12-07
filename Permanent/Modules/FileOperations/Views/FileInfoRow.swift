@@ -17,6 +17,8 @@ struct FileInfoRow: View {
     /// Gets the typed text and answers whether it was saved, so an unsaved text goes back to the value.
     var onCommit: ((String, @escaping (Bool) -> Void) -> Void)?
     var onTap: (() -> Void)?
+    /// A tap on the place line of a boxed Location row.
+    var onPlaceTap: (() -> Void)?
 
     @State private var draft: String
     @FocusState private var isEditing: Bool
@@ -24,17 +26,20 @@ struct FileInfoRow: View {
     @ScaledMetric(relativeTo: .subheadline) private var valueLineHeight = FileInfoRowModel.valueLineHeight
     @ScaledMetric(relativeTo: .subheadline) private var iconSize = FileInfoRowModel.iconSize
     @ScaledMetric(relativeTo: .caption2) private var lineLabelWidth = FileInfoRowModel.lineLabelWidth
+    @ScaledMetric(relativeTo: .subheadline) private var valueFontLineHeight = FileInfoRowModel.valueFontLineHeight
 
     init(
         model: FileInfoRowModel,
         mapCoordinates: CLLocationCoordinate2D? = nil,
         onCommit: ((String, @escaping (Bool) -> Void) -> Void)? = nil,
-        onTap: (() -> Void)? = nil
+        onTap: (() -> Void)? = nil,
+        onPlaceTap: (() -> Void)? = nil
     ) {
         self.model = model
         self.mapCoordinates = mapCoordinates
         self.onCommit = onCommit
         self.onTap = onTap
+        self.onPlaceTap = onPlaceTap
         _draft = State(initialValue: model.value ?? "")
     }
 
@@ -49,7 +54,7 @@ struct FileInfoRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.black)
         // One element per row; the field and its icon come apart only while the field is being edited.
-        .accessibilityElement(children: isEditing ? .contain : .ignore)
+        .accessibilityElement(children: isEditing || model.hasPlaceButton ? .contain : .ignore)
         .accessibilityLabel(model.accessibilityLabel)
         .accessibilityHint(model.accessibilityHint ?? "")
         .accessibilityAddTraits(model.isButton ? .isButton : [])
@@ -73,11 +78,23 @@ struct FileInfoRow: View {
             }
             .buttonStyle(.plain)
 
+        case .plain where model.place != nil:
+            VStack(spacing: FileInfoRowModel.mapGap) {
+                VStack(spacing: FileInfoRowModel.lineGap) {
+                    if model.isSet { plainValueText }
+                    if model.place?.isSet == true { placeText }
+                }
+                map
+            }
+
         case .plain:
             VStack(spacing: FileInfoRowModel.mapGap) {
                 valueText
                 map
             }
+
+        case .boxed where model.place != nil:
+            locationBox
 
         case .boxed:
             box
@@ -110,6 +127,76 @@ struct FileInfoRow: View {
                 })
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    /// A Location box with the place line: the coordinates, a thin line, the place and address, then the map.
+    /// The two lines are two buttons; a tap on the map does what the coordinates line does.
+    private var locationBox: some View {
+        boxed(VStack(spacing: FileInfoRowModel.mapGap) {
+            Button { onTap?() } label: {
+                HStack(alignment: .top, spacing: FileInfoRowModel.boxPadding) {
+                    plainValueText
+                    icon
+                        .frame(height: valueLineHeight)
+                }
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(model.accessibilityLabel)
+            .accessibilityHint(model.accessibilityHint ?? "")
+            Rectangle()
+                .fill(Color.white.opacity(FileInfoRowModel.separatorOpacity))
+                .frame(height: 1)
+                .accessibilityHidden(true)
+            Button { onPlaceTap?() } label: {
+                HStack(alignment: .top, spacing: FileInfoRowModel.placeIconGap) {
+                    placeText
+                    Image(systemName: model.placeIconName)
+                        .font(.system(size: 17))
+                        .foregroundColor(.white)
+                        .frame(width: iconSize, height: valueLineHeight)
+                }
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(model.placeAccessibilityLabel)
+            .accessibilityHint(model.accessibilityHint ?? "")
+            if mapCoordinates != nil {
+                Button { onTap?() } label: { map }
+                    .accessibilityHidden(true)
+            }
+        })
+        .buttonStyle(.plain)
+    }
+
+    /// The place name in white over the address in grey, or the placeholder when there is no place.
+    private var placeText: some View {
+        let place = model.place
+        return VStack(alignment: .leading, spacing: 0) {
+            if let name = place?.name {
+                Text(name)
+                    .font(FileInfoRowModel.valueFont)
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, minHeight: valueLineHeight, alignment: .leading)
+            }
+            if let address = place?.address {
+                let lines = place?.addressLines ?? 1
+                Text(address)
+                    .font(FileInfoRowModel.valueFont)
+                    .foregroundColor(placeholderColor)
+                    .lineLimit(lines)
+                    .lineSpacing(max(valueLineHeight - valueFontLineHeight, 0))
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(height: CGFloat(lines) * valueLineHeight)
+            }
+            if place?.isSet != true {
+                Text(model.placePlaceholder)
+                    .font(FileInfoRowModel.valueFont)
+                    .foregroundColor(placeholderColor)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, minHeight: valueLineHeight, alignment: .leading)
+            }
         }
     }
 

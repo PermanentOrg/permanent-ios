@@ -51,9 +51,113 @@ struct FileInfoTabTests {
         let address = #""location": { "id": "7", "name": "Yamanakako", "city": "Yamanashi", "country": "Japan" }"#
         let screen = try makeScreen(fields: #""displayName": "B", \#(address)"#, permissions: permissions)
 
-        let location = try #require(screen.infoRows().first { $0.kind == .location })
+        let location = try #require(screen.infoRows(showsPlace: false).first { $0.kind == .location })
+        #expect(location.place == nil)
         #expect(location.text.contains("Yamanakako"))
         #expect(screen.infoTabMapCoordinates == nil)
+    }
+
+    // MARK: - The place line
+
+    @Test("With the place line on, an editor's Location row has the coordinates alone, then the place name and address")
+    func placeLineForEditor() throws {
+        let screen = try makeScreen(fields: #""displayName": "B", \#(placeJSON)"#, permissions: [.read, .edit])
+
+        let location = try #require(screen.infoRows(showsPlace: true).first { $0.kind == .location })
+
+        #expect(location.text == "48.858370, 2.294481")
+        #expect(location.hasPlaceButton)
+        #expect(location.place?.name == "The Westin Houston Downtown")
+        #expect(location.place?.address == "1520 Texas Ave, Houston, Texas 77002, United States of America")
+    }
+
+    @Test("With the place line on, an editor with no location gets both empty lines")
+    func emptyPlaceLineForEditor() throws {
+        let screen = try makeScreen(fields: #""displayName": "B""#, permissions: [.read, .edit])
+
+        let rows = screen.infoRows(showsPlace: true)
+        let location = try #require(rows.first { $0.kind == .location })
+
+        #expect(rows.map(\.kind) == [.name, .description, .date, .location])
+        #expect(!location.isSet)
+        #expect(location.text == "Add coordinates...")
+        #expect(location.place == FileInfoRowModel.Place())
+    }
+
+    @Test("With the place line on, an address with no coordinates is the place, not the coordinates")
+    func addressOnlyIsThePlace() throws {
+        let address = #""location": { "id": "7", "name": "Yamanakako", "city": "Yamanashi", "country": "Japan" }"#
+        let screen = try makeScreen(fields: #""displayName": "B", \#(address)"#, permissions: [.read, .edit])
+
+        let location = try #require(screen.infoRows(showsPlace: true).first { $0.kind == .location })
+
+        #expect(!location.isSet)
+        #expect(location.place == FileInfoRowModel.Place(name: "Yamanakako", address: "Yamanashi, Japan"))
+    }
+
+    @Test("With the place line on, a viewer sees the Location row as plain text and only when it holds a value")
+    func placeLineForViewer() throws {
+        let placed = try makeScreen(fields: #""displayName": "C", \#(placeJSON)"#, permissions: [.read])
+        let location = try #require(placed.infoRows(showsPlace: true).first { $0.kind == .location })
+        #expect(location.style == .plain)
+        #expect(!location.hasPlaceButton)
+        #expect(!location.isButton)
+        #expect(location.place?.name == "The Westin Houston Downtown")
+
+        let placeOnly = try makeScreen(
+            fields: #""displayName": "C", "location": { "id": "7", "name": "Old family farm" }"#, permissions: [.read]
+        )
+        #expect(placeOnly.infoRows(showsPlace: true).map(\.kind) == [.name, .location])
+
+        let nothing = try makeScreen(fields: #""displayName": "C""#, permissions: [.read])
+        #expect(nothing.infoRows(showsPlace: true).map(\.kind) == [.name])
+    }
+
+    @Test("With the place line off, the rows are as they were", arguments: [[Permission.read, .edit], [Permission.read]])
+    func placeLineOff(permissions: [Permission]) throws {
+        let screen = try makeScreen(fields: #""displayName": "B", \#(placeJSON)"#, permissions: permissions)
+
+        let location = try #require(screen.infoRows(showsPlace: false).first { $0.kind == .location })
+
+        #expect(location.place == nil)
+        #expect(location.text == "48.858370, 2.294481")
+        #expect(!location.hasPlaceButton)
+    }
+
+    @Test("A place save sends the six place keys with no coordinates, reads the record again and answers true")
+    func placeSave() async throws {
+        let server = FakeServer(patchSucceeds: true)
+        let screen = try makeScreen(fields: #""displayName": "B", \#(placeJSON)"#, permissions: [.read, .edit], server: server)
+        var outcome: Bool?
+
+        screen.savePlace(PlaceAddress(name: "Old family farm", country: "Romania")) { outcome = $0 }
+        await wait { outcome != nil }
+
+        #expect(outcome == true)
+        #expect(server.patches.count == 1)
+        let body = try #require(server.patches.first?.fields["location"] as? [String: Any])
+        #expect(Set(body.keys) == ["name", "sublocation", "city", "state", "postalCode", "country"])
+        #expect(body["name"] as? String == "Old family farm")
+        #expect(body["city"] is NSNull)
+    }
+
+    @Test("A failed place save answers false and does not try the old V1 save")
+    func failedPlaceSave() async throws {
+        let server = FakeServer(patchSucceeds: false)
+        let screen = try makeScreen(fields: #""displayName": "B""#, permissions: [.read, .edit], server: server)
+        var v1Calls = 0
+        screen.updateV1Request = { _, completion in
+            v1Calls += 1
+            completion(true)
+        }
+        var outcome: Bool?
+
+        screen.savePlace(PlaceAddress(name: "Old family farm")) { outcome = $0 }
+        await wait { outcome != nil }
+
+        #expect(outcome == false)
+        #expect(server.patches.count == 1)
+        #expect(v1Calls == 0)
     }
 
     @Test("A member without the edit right sees only the rows that hold data, plain, name first")
@@ -359,6 +463,11 @@ struct FileInfoTabTests {
     }
 
     private let locationJSON = #""location": { "id": "7", "name": "Yamanakako", "city": "Yamanashi", "country": "Japan", "latitude": 35.41, "longitude": 138.87 }"#
+
+    private let placeJSON = """
+    "location": { "id": "7", "name": "The Westin Houston Downtown", "sublocation": "1520 Texas Ave", "city": "Houston", "state": "Texas",
+    "postalCode": "77002", "country": "United States of America", "latitude": 48.85837, "longitude": 2.294481 }
+    """
 
     /// A record through the real V2 bridge, as the screen receives it.
     private func record(_ fields: String) throws -> RecordVO {

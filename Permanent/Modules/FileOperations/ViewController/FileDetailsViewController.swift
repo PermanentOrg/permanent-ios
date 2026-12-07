@@ -96,6 +96,7 @@ class FileDetailsViewController: BaseViewController<FilePreviewViewModel> {
         NotificationCenter.default.addObserver(self, selector: #selector(onDidUpdateData(_:)), name: .filePreviewVMDidSaveData, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onFailedUpdateData(_:)), name: .filePreviewVMSaveDataFailed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onDidUpdateShares(_:)), name: ShareLinkViewModel.didUpdateSharesNotifName, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(textSizeDidChange), name: UIContentSizeCategory.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onDidUpdateShares(_:)), name: ShareItemViewModel.didUpdateSharesNotifName, object: nil)
     }
 
@@ -367,13 +368,28 @@ class FileDetailsViewController: BaseViewController<FilePreviewViewModel> {
             bottomSectionCells = Self.detailsCells
             return
         }
-        infoRows = viewModel?.infoRows() ?? []
+        infoRows = (viewModel?.infoRows() ?? []).map(withMeasuredAddress)
         bottomSectionCells = Self.infoCells(rows: infoRows, hasTags: viewModel?.infoTabHasTags ?? false)
+    }
+
+    /// Sets how many lines a Location row's address takes at this screen's width, so the row height fits it.
+    private func withMeasuredAddress(_ row: FileInfoRowModel) -> FileInfoRowModel {
+        guard let address = row.place?.address else { return row }
+        var measured = row
+        let width = UIScreen.main.bounds.width - 2 * FileInfoRowModel.sideInset
+        measured.place?.addressLines = FileInfoRowModel.addressLineCount(address, rowWidth: width, style: row.style, compatibleWith: traitCollection)
+        return measured
     }
 
     func reloadBottomSection() {
         rebuildBottomSection()
         collectionView.reloadSections([1])
+    }
+
+    /// A new text size changes how many lines the address takes, so the rows are measured and drawn again.
+    @objc private func textSizeDidChange() {
+        guard isViewLoaded else { return }
+        DispatchQueue.main.async { [weak self] in self?.reloadBottomSection() }
     }
 
     /// The picture slot at the top of the list, laid out; the opening transition moves the photo into it.
@@ -401,6 +417,8 @@ class FileDetailsViewController: BaseViewController<FilePreviewViewModel> {
                 self?.commit(typed, for: row.kind, done: done)
             }, onTap: { [weak self] in
                 self?.open(row.kind)
+            }, onPlaceTap: { [weak self] in
+                self?.openPlaceScreen()
             })
         }
         .margins(.vertical, 0)
@@ -473,6 +491,12 @@ class FileDetailsViewController: BaseViewController<FilePreviewViewModel> {
         guard let viewModel else { return }
         // A save posts the change itself, and the rows reload on it.
         present(ChooseCoordinatesView.host(for: viewModel) { _ in }, animated: true)
+    }
+
+    private func openPlaceScreen() {
+        guard let viewModel, viewModel.isEditable else { return }
+        // A save posts the change itself, and the rows reload on it.
+        present(PlaceAddressSheet.host(for: viewModel) { _ in }, animated: true)
     }
 
     @objc func onDidUpdateData(_ notification: Notification) {
@@ -730,9 +754,16 @@ extension FileDetailsViewController: UICollectionViewDelegateFlowLayout {
             return CGSize(width: UIScreen.main.bounds.width, height: 40)
 
         case .name, .description, .date, .location:
-            let lines = infoRows.first { Self.cellType(for: $0.kind) == currentCellType }?.valueLineCount ?? 1
+            let row = infoRows.first { Self.cellType(for: $0.kind) == currentCellType }
             let hasMap = currentCellType == .location && viewModel?.infoTabMapCoordinates != nil
-            let height = FileInfoRowModel.height(for: infoRowStyle, lines: lines, hasMap: hasMap, compatibleWith: collectionView.traitCollection)
+            let traits = collectionView.traitCollection
+            if let row, let place = row.place {
+                let height = FileInfoRowModel.locationHeight(
+                    for: infoRowStyle, hasCoordinates: row.isSet, placeLines: place.textLines, hasMap: hasMap, compatibleWith: traits
+                )
+                return CGSize(width: UIScreen.main.bounds.width, height: height)
+            }
+            let height = FileInfoRowModel.height(for: infoRowStyle, lines: row?.valueLineCount ?? 1, hasMap: hasMap, compatibleWith: traits)
             return CGSize(width: UIScreen.main.bounds.width, height: height)
 
         case .tags:
