@@ -10,7 +10,7 @@ import Testing
 @testable import Permanent
 
 /// The date and time sheet's entry: the fields a record fills, the EDTF string each shape builds, the hour
-/// each format sends, the zone's offset, the pickers' writes, the preview line and the bounds a typed field is pulled into.
+/// each format sends, the zone's offset, the pickers' writes, and the preview line.
 struct DateTimeEntryTests {
     private let plusThree = TimeZone(secondsFromGMT: 3 * 3600) ?? .current
     private let utc = TimeZone(secondsFromGMT: 0) ?? .current
@@ -155,7 +155,9 @@ struct DateTimeEntryTests {
         ("5", DateTimeEntry.TimeFormat.am, 5),
         ("5", .pm, 17),
         ("12", .am, 0),
-        ("12", .pm, 12)
+        ("12", .pm, 12),
+        ("17", .h24, 17),
+        ("0", .h24, 0)
     ])
     func hourPerFormat(hour: String, format: DateTimeEntry.TimeFormat, expected: Int) {
         var entry = DateTimeEntry()
@@ -166,26 +168,26 @@ struct DateTimeEntryTests {
         #expect(entry.hour == hour)
     }
 
-    @Test("A format switch keeps the digits and goes between AM and PM")
+    @Test("A format switch keeps the digits and cycles AM, PM, 24H")
     func formatSwitchKeepsDigits() {
         var entry = DateTimeEntry()
         entry.year = "1985"
         entry.month = "10"
         entry.day = "23"
         entry.hour = "5"
-        entry.format = .am
+        entry.format = .pm
 
         entry.format = entry.format.next
-        #expect(entry.format == .pm)
+        #expect(entry.format == .h24)
         #expect(entry.hour == "5")
-        #expect(entry.edtfString == "1985-10-23T17:00:00")
+        #expect(entry.edtfString == "1985-10-23T05:00:00")
         #expect(entry.format.next == .am)
         #expect(DateTimeEntry.TimeFormat.am.next == .pm)
     }
 
     @Test("The pill's labels")
     func formatLabels() {
-        #expect(DateTimeEntry.TimeFormat.allCases.map(\.label) == ["AM", "PM"])
+        #expect(DateTimeEntry.TimeFormat.allCases.map(\.label) == ["AM", "PM", "24H"])
     }
 
     // MARK: - Preview
@@ -312,99 +314,6 @@ struct DateTimeEntryTests {
         #expect(entry.edtfString == nil)
         #expect(entry.timeZoneIdentifier == nil)
         #expect(entry.storedOffset == nil)
-    }
-
-    // MARK: - Bounds
-
-    @Test("A field past its end reads its end and a zero its first value, padded to the width", arguments: [
-        (DateTimeEntry.Field.month, "22", "12"),
-        (.month, "0", "01"),
-        (.day, "99", "31"),
-        (.day, "00", "01"),
-        (.minute, "60", "59"),
-        (.second, "99", "59"),
-        (.year, "0000", "0001"),
-        (.year, "2555", "2026")
-    ])
-    func clampsToBounds(field: DateTimeEntry.Field, typed: String, expected: String) throws {
-        var entry = DateTimeEntry()
-        entry[field] = typed
-
-        entry.clamp(field, now: try #require(moment("2026-10-29T12:00:00")))
-
-        #expect(entry[field] == expected)
-    }
-
-    @Test("A field inside its bounds keeps its digits as typed, and an empty one stays empty")
-    func keepsWhatFits() {
-        var entry = DateTimeEntry()
-        entry.year = "19"
-        entry.month = "9"
-        entry.day = "05"
-        entry.hour = ""
-
-        entry.clamp(.year)
-        entry.clamp(.month)
-        entry.clamp(.day)
-        entry.clamp(.hour)
-
-        #expect([entry.year, entry.month, entry.day, entry.hour] == ["19", "9", "05", ""])
-    }
-
-    @Test("The day's end follows the month and the year's leap day, and a year or month re-checks it")
-    func dayFollowsMonthAndYear() {
-        var entry = DateTimeEntry()
-        entry.day = "31"
-        entry.month = "04"
-        entry.clamp(.month)
-        #expect(entry.day == "30")
-
-        entry.day = "29"
-        entry.month = "02"
-        entry.clamp(.day)
-        #expect(entry.day == "29", "no year yet, so the leap day stays")
-
-        entry.year = "2023"
-        entry.clamp(.year)
-        #expect(entry.day == "28")
-
-        entry.year = "2024"
-        entry.day = "29"
-        entry.clamp(.day)
-        #expect(entry.day == "29")
-    }
-
-    @Test("The hour's bounds follow the pill: 1 to 12 on AM and PM", arguments: [
-        ("13", DateTimeEntry.TimeFormat.am, "12"),
-        ("0", .pm, "01"),
-        ("12", .pm, "12")
-    ])
-    func hourBoundsPerFormat(typed: String, format: DateTimeEntry.TimeFormat, expected: String) {
-        var entry = DateTimeEntry()
-        entry.format = format
-        entry.hour = typed
-
-        entry.clamp(.hour)
-
-        #expect(entry.hour == expected)
-    }
-
-    @Test("The year runs from 1 to this year: 1850 and this year stay, a later year reads this year")
-    func yearRunsToThisYear() throws {
-        var entry = DateTimeEntry()
-        let now = try #require(moment("2026-10-29T12:00:00"))
-
-        #expect(entry.bounds(of: .year, now: now) == 1...2026)
-
-        entry.year = "1850"
-        entry.clamp(.year, now: now)
-        #expect(entry.year == "1850")
-        entry.year = "2026"
-        entry.clamp(.year, now: now)
-        #expect(entry.year == "2026")
-        entry.year = "2027"
-        entry.clamp(.year, now: now)
-        #expect(entry.year == "2026")
     }
 
     // MARK: - Helpers

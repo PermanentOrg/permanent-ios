@@ -600,6 +600,65 @@ struct DisplayTimeV2Tests {
     }
 
     @MainActor
+    @Test(
+        "A field out of its range turns Save off with its message, and nothing is sent",
+        arguments: [
+            (DateTimeEntry.Field.month, "13", "Month must be 1–12."),
+            (.day, "32", "Day must be 1–31."),
+            (.day, "31", "That day does not exist in the selected month and year."),
+            (.year, "198", "Year must have 4 digits."),
+            (.hour, "17", "Hour must be 1–12 for AM/PM time. Switch to 24h."),
+            (.minute, "75", "Minutes must be 0–59."),
+            (.second, "60", "Seconds must be 0–59.")
+        ]
+    )
+    func fieldErrorTurnsSaveOff(field: DateTimeEntry.Field, typed: String, reason: String) async throws {
+        let server = FakeServer(patchSucceeds: true)
+        let viewModel = try fullViewModel(displayTime: "1985-04-23T09:30:15", server: server)
+        #expect(viewModel.canSave)
+
+        viewModel.entry[field] = typed
+
+        #expect(viewModel.saveBlockedReason == reason)
+        #expect(!viewModel.canSave)
+        #expect(viewModel.validation == nil, "the box shows the message, so the line under the title stays empty")
+        viewModel.applyChanges()
+        #expect(!viewModel.isLoading)
+        #expect(server.patches.isEmpty)
+        #expect(server.v1Batches.isEmpty)
+    }
+
+    @MainActor
+    @Test("Hour 17 saves on 24H as typed, and a switch of the pill never changes the digits")
+    func hourSavesOnTheFullDayFormat() async throws {
+        let server = FakeServer(patchSucceeds: true)
+        let viewModel = try fullViewModel(displayTime: "1985-04-23T09:30:15", server: server)
+        viewModel.entry.hour = "17"
+        #expect(!viewModel.canSave)
+
+        viewModel.entry.format = .pm
+        #expect(!viewModel.canSave)
+        viewModel.entry.format = .h24
+
+        #expect(viewModel.entry.hour == "17")
+        #expect(viewModel.canSave)
+        #expect(viewModel.patchFields["displayTime"] as? String == "1985-04-23T17:30:15")
+    }
+
+    @MainActor
+    @Test("A shared record, which V1 saves, is held by a field error too")
+    func fieldErrorHoldsASharedRecord() async throws {
+        let server = FakeServer(patchSucceeds: true)
+        let viewModel = try fullViewModel(displayTime: "1985-04-23", archiveId: 9, server: server)
+
+        viewModel.entry.month = "13"
+
+        #expect(!viewModel.canSave)
+        viewModel.applyChanges()
+        #expect(server.v1Batches.isEmpty)
+    }
+
+    @MainActor
     @Test("A failed batch with no displayTime retries the V1 batch")
     func batchFailureWithoutDisplayTimeRetriesV1() async throws {
         let files = try [child(#""recordId": "301", "archiveId": "5""#), child(#""recordId": "302", "archiveId": "5""#)]

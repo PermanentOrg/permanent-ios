@@ -125,7 +125,7 @@ struct EditDateAndTimeView: View {
                     .font(.custom("Usual-Medium", size: 16, relativeTo: .body))
                     .foregroundColor(.darkBlue)
                     .accessibilityAddTraits(.isHeader)
-                if let preview = viewModel.range.preview {
+                if let preview = viewModel.preview {
                     Text(preview)
                         .font(.custom("Usual-Regular", size: 12, relativeTo: .caption))
                         .foregroundColor(.blue400)

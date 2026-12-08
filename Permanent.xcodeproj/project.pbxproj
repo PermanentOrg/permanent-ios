@@ -56,6 +56,10 @@
 		5E051C0E2B6C39E900274657 /* CustomBarProgressGradientStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E051C0D2B6C39E900274657 /* CustomBarProgressGradientStyle.swift */; };
 		5E05D39C2CECDCE700CD9837 /* LoginSecurityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E05D39B2CECDCDB00CD9837 /* LoginSecurityView.swift */; };
 		5E05D39E2CECDDB000CD9837 /* LoginSecurityViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E05D39D2CECDDAD00CD9837 /* LoginSecurityViewModel.swift */; };
+		5E069DB030C821FD00A58FF4 /* DateTimeFieldError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E069DAF30C821FD00A58FF4 /* DateTimeFieldError.swift */; };
+		5E069DB130C821FD00A58FF4 /* DateTimeFieldError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E069DAF30C821FD00A58FF4 /* DateTimeFieldError.swift */; };
+		5E069DB330C821FD00A58FF4 /* DateTimeErrorBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E069DB230C821FD00A58FF4 /* DateTimeErrorBanner.swift */; };
+		5E069DB530C821FD00A58FF4 /* DateTimeFieldErrorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E069DB430C821FD00A58FF4 /* DateTimeFieldErrorTests.swift */; };
 		5E07D44C28915C8E008C0A6B /* LoginPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E07D44B28915C8E008C0A6B /* LoginPage.swift */; };
 		5E07D44E28915CE0008C0A6B /* SignUpPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E07D44D28915CE0008C0A6B /* SignUpPage.swift */; };
 		5E07D45028915FB7008C0A6B /* RightSideMenuPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E07D44F28915FB7008C0A6B /* RightSideMenuPage.swift */; };
@@ -1448,6 +1452,9 @@
 		5E051C0D2B6C39E900274657 /* CustomBarProgressGradientStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomBarProgressGradientStyle.swift; sourceTree = "<group>"; };
 		5E05D39B2CECDCDB00CD9837 /* LoginSecurityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginSecurityView.swift; sourceTree = "<group>"; };
 		5E05D39D2CECDDAD00CD9837 /* LoginSecurityViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginSecurityViewModel.swift; sourceTree = "<group>"; };
+		5E069DAF30C821FD00A58FF4 /* DateTimeFieldError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateTimeFieldError.swift; sourceTree = "<group>"; };
+		5E069DB230C821FD00A58FF4 /* DateTimeErrorBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateTimeErrorBanner.swift; sourceTree = "<group>"; };
+		5E069DB430C821FD00A58FF4 /* DateTimeFieldErrorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateTimeFieldErrorTests.swift; sourceTree = "<group>"; };
 		5E07D44B28915C8E008C0A6B /* LoginPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginPage.swift; sourceTree = "<group>"; };
 		5E07D44D28915CE0008C0A6B /* SignUpPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignUpPage.swift; sourceTree = "<group>"; };
 		5E07D44F28915FB7008C0A6B /* RightSideMenuPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RightSideMenuPage.swift; sourceTree = "<group>"; };
@@ -3845,6 +3852,7 @@
 				5E4E1E5B309337D8007E980B /* DateTimeEntry.swift */,
 				5E664FCD30C6D8CB0085AAA8 /* CountryCatalog.swift */,
 				5E664FD030C6D8CB0085AAA8 /* PlaceAddress.swift */,
+				5E069DAF30C821FD00A58FF4 /* DateTimeFieldError.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -3866,6 +3874,7 @@
 				5E4E1E62309337FF007E980B /* SheetCircleButton.swift */,
 				5E4E1E63309337FF007E980B /* TimeFormatPill.swift */,
 				5E4E1E64309337FF007E980B /* TimeWheelCard.swift */,
+				5E069DB230C821FD00A58FF4 /* DateTimeErrorBanner.swift */,
 			);
 			path = DateAndTime;
 			sourceTree = "<group>";
@@ -4179,6 +4188,7 @@
 				5E664FDF30C6D8CB0085AAA8 /* PlaceAddressTests.swift */,
 				5E664FE130C6D8CB0085AAA8 /* CountryCatalogTests.swift */,
 				5E664FE330C6D8CB0085AAA8 /* PlaceAddressViewModelTests.swift */,
+				5E069DB430C821FD00A58FF4 /* DateTimeFieldErrorTests.swift */,
 			);
 			path = PermanentTests;
 			sourceTree = "<group>";
@@ -6479,6 +6489,7 @@
 				924F16312A459C2E00B75D4E /* FlowGrid.swift in Sources */,
 				9220ACC22A179F88003797C9 /* LegacyPlanningStatusViewModel.swift in Sources */,
 				5EB6201F278445B6001B9AFD /* BlurbProfileItem.swift in Sources */,
+				5E069DB330C821FD00A58FF4 /* DateTimeErrorBanner.swift in Sources */,
 				5ED3B3AE29F7E017000CFF48 /* LegacyPlanningIntroViewController.swift in Sources */,
 				5EE46D07260368B900FD756D /* LocationSetViewController.swift in Sources */,
 				BC6358A12536D80100EEC48C /* FilesEndpoint.swift in Sources */,
@@ -6493,6 +6504,7 @@
 				5E08C0D62E6F063600374D0F /* LinkSettingsView.swift in Sources */,
 				BC2E3BB2255AE7D700301C07 /* UISearchBarExtension.swift in Sources */,
 				BC6AF9B32593434500483BBA /* AccessRole.swift in Sources */,
+				5E069DB030C821FD00A58FF4 /* DateTimeFieldError.swift in Sources */,
 				5E0AB9E52CAEBAF500C80A94 /* CustomForgotPasswordFieldView.swift in Sources */,
 				F540B76125EE8CD9009D331A /* ImagePreviewViewController.swift in Sources */,
 				F502C4D926DCF1E700657D37 /* ArchivesViewModel.swift in Sources */,
@@ -6763,6 +6775,7 @@
 				5E7B9C172FB27BE500C1D3D0 /* EventsEndpointTests.swift in Sources */,
 				5E7B9C182FB27BE500C1D3D0 /* AccountEndpointTests.swift in Sources */,
 				5E7B9C192FB27BE500C1D3D0 /* AccountDeleteViewModelTests.swift in Sources */,
+				5E069DB530C821FD00A58FF4 /* DateTimeFieldErrorTests.swift in Sources */,
 				5E8D461A3023DD9A00D9CE82 /* ShareInvitationIdTests.swift in Sources */,
 				CF751CC1696B40F7819D96C9 /* ShareArchivesV2SourceTests.swift in Sources */,
 				5E8D461B3023DD9A00D9CE82 /* InviteEndpointTests.swift in Sources */,
@@ -6928,6 +6941,7 @@
 				F51B3322288B0B8D00EA15DA /* FileType.swift in Sources */,
 				F559F8B128FF03340015A522 /* UploadFileMetaResponse.swift in Sources */,
 				5ED4B9CE2876E02500CF044B /* TagVO.swift in Sources */,
+				5E069DB130C821FD00A58FF4 /* DateTimeFieldError.swift in Sources */,
 				5E4642312F55A1E4002DB512 /* ShareAccessEndpoint.swift in Sources */,
 				5E4E1E7330937172007E980B /* FeatureFlagsV2Endpoint.swift in Sources */,
 				5E5AA3B42FAA26C1002D84E8 /* RelationVO.swift in Sources */,

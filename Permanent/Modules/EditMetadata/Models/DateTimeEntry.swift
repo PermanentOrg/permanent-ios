@@ -12,12 +12,13 @@ import Foundation
 struct DateTimeEntry: Hashable {
     /// The pill's state. A switch changes nothing the member typed; only the built hour reads differently.
     enum TimeFormat: CaseIterable, Equatable {
-        case am, pm
+        case am, pm, h24
 
         var next: Self {
             switch self {
             case .am: return .pm
-            case .pm: return .am
+            case .pm: return .h24
+            case .h24: return .am
             }
         }
 
@@ -25,6 +26,7 @@ struct DateTimeEntry: Hashable {
             switch self {
             case .am: return "TimeFormatAM".localized()
             case .pm: return "TimeFormatPM".localized()
+            case .h24: return "TimeFormat24H".localized()
             }
         }
     }
@@ -206,6 +208,7 @@ struct DateTimeEntry: Hashable {
         switch format {
         case .am: return typed == 12 ? 0 : typed
         case .pm: return typed < 12 ? typed + 12 : typed
+        case .h24: return typed
         }
     }
 
@@ -279,32 +282,45 @@ struct DateTimeEntry: Hashable {
         self = Self()
     }
 
-    // MARK: - Bounds
+    // MARK: - Field errors
 
-    /// Pulls a typed field back inside its bounds, padded to its width: a month past 12 reads 12, a day past its
-    /// month's end reads that end, a zero reads the first value. A year or month also re-checks the day.
-    mutating func clamp(_ field: Field, now: Date = Date()) {
-        if let typed = Int(self[field]) {
-            let bounds = bounds(of: field, now: now)
-            let value = min(max(typed, bounds.lowerBound), bounds.upperBound)
-            if value != typed {
-                self[field] = String(format: "%0\(field.limit)d", value)
-            }
+    /// The first thing wrong in a box's fields, in their order; nil when all are valid or empty. The digits stay as
+    /// typed. The field in use is not checked until it is full, so no message shows on a first digit.
+    func fieldError(in fields: [Field], editing: Field? = nil, now: Date = Date()) -> DateTimeFieldError? {
+        for field in fields where !isStillTyped(field, editing: editing) {
+            if let error = error(of: field, editing: editing, now: now) { return error }
         }
-        if field == .year || field == .month {
-            clamp(.day, now: now)
-        }
+        return nil
     }
 
-    /// What a field may hold: a year from 1 to this year, the day's end by the month and year typed so far, the
-    /// hour from 1 to 12, the clock fields to 59.
-    func bounds(of field: Field, now: Date = Date()) -> ClosedRange<Int> {
+    private func isStillTyped(_ field: Field, editing: Field?) -> Bool {
+        field == editing && self[field].count < field.limit
+    }
+
+    private func error(of field: Field, editing: Field?, now: Date) -> DateTimeFieldError? {
+        guard let typed = Int(self[field]) else { return nil }
         switch field {
-        case .year: return 1...Calendar(identifier: .gregorian).component(.year, from: now)
-        case .month: return 1...12
-        case .day: return 1...lastDay
-        case .hour: return 1...12
-        case .minute, .second: return 0...59
+        case .year:
+            guard year.count == Field.year.limit else { return .yearTooShort }
+            return typed > Calendar(identifier: .gregorian).component(.year, from: now) ? .yearInFuture : nil
+
+        case .month:
+            return (1...12).contains(typed) ? nil : .monthOutOfRange
+
+        case .day:
+            guard (1...31).contains(typed) else { return .dayOutOfRange }
+            let waitsForDate = isStillTyped(.year, editing: editing) || isStillTyped(.month, editing: editing)
+            return !waitsForDate && typed > lastDay ? .dayNotInMonth : nil
+
+        case .hour:
+            if format == .h24 { return (0...23).contains(typed) ? nil : .hourOutOfDay }
+            return (1...12).contains(typed) ? nil : .hourOutOfHalfDay
+
+        case .minute:
+            return (0...59).contains(typed) ? nil : .minuteOutOfRange
+
+        case .second:
+            return (0...59).contains(typed) ? nil : .secondOutOfRange
         }
     }
 

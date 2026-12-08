@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-/// The bordered box of the date or time fields: equal centred fields with a separator between them, then the box's
-/// own controls on the right. The focused field sits on a pale rounded ground, and the box's border darkens and lifts.
+/// The bordered box of the date or time fields and its controls; the focused field sits on a pale ground and the
+/// border darkens. A field that is not valid shows its message under the box, and the border stays as it is.
 struct DateTimeFieldsBox<Accessory: View>: View {
     let fields: [DateTimeEntry.Field]
     let separator: String
@@ -20,7 +20,26 @@ struct DateTimeFieldsBox<Accessory: View>: View {
         fields.contains { $0 == focus }
     }
 
+    /// What is wrong in this box's fields; the field in use is not checked until it is full.
+    private var error: DateTimeFieldError? {
+        entry.fieldError(in: fields, editing: focus)
+    }
+
+    static var bannerSpacing: CGFloat { 8 }
+
+    /// Each separator the boxes use; a mark takes the width of the widest one.
+    private static var separators: [String] { ["/", ":"] }
+
     var body: some View {
+        VStack(spacing: Self.bannerSpacing) {
+            box
+            if let error {
+                DateTimeErrorBanner(message: error.message)
+            }
+        }
+    }
+
+    private var box: some View {
         HStack(spacing: DateTimeDigitsField.boxPadding) {
             HStack(spacing: 8) {
                 ForEach(fields, id: \.self) { field in
@@ -28,9 +47,7 @@ struct DateTimeFieldsBox<Accessory: View>: View {
                         .frame(maxWidth: .infinity, minHeight: 24)
                         .background(RoundedRectangle(cornerRadius: 4).fill(focus == field ? Color.blue25 : Color.clear))
                     if field != fields.last {
-                        Text(separator)
-                            .font(DateTimeDigitsField.font)
-                            .foregroundColor(.blue100)
+                        separatorMark
                     }
                 }
             }
@@ -46,5 +63,17 @@ struct DateTimeFieldsBox<Accessory: View>: View {
             RoundedRectangle(cornerRadius: DateTimeDigitsField.boxCornerRadius)
                 .strokeBorder(isFocused ? Color.blue100 : Color.blue50, lineWidth: 1)
         )
+    }
+
+    /// The mark between two fields, as wide in the date box as in the time box, so the fields line up.
+    private var separatorMark: some View {
+        ZStack {
+            ForEach(Self.separators, id: \.self) { other in
+                Text(other).hidden()
+            }
+            Text(separator)
+        }
+        .font(DateTimeDigitsField.font)
+        .foregroundColor(.blue100)
     }
 }

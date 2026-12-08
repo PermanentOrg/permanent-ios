@@ -9,7 +9,7 @@ import SwiftUI
 import UIKit
 
 /// One typed field of the date or time box: digits only, as many as the field holds. It selects its digits as it
-/// takes the focus, so the next digit replaces them; full or left, it is pulled inside its bounds, and a full one moves on.
+/// takes the focus, so the next digit replaces them. The digits stay as typed, and a full field moves on.
 struct DateTimeDigitsField: UIViewRepresentable {
     let field: DateTimeEntry.Field
     @Binding var entry: DateTimeEntry
@@ -83,8 +83,6 @@ struct DateTimeDigitsField: UIViewRepresentable {
         }
 
         func textFieldDidEndEditing(_ textField: UITextField) {
-            parent.entry.clamp(parent.field)
-            textField.text = parent.entry[parent.field]
             if parent.focus == parent.field {
                 parent.focus = nil
             }
@@ -98,13 +96,11 @@ struct DateTimeDigitsField: UIViewRepresentable {
             return typed.count <= parent.field.limit && typed.allSatisfy { $0.isASCII && $0.isNumber }
         }
 
-        /// Writes the digits to the entry; a field that fills is pulled inside its bounds and passes the focus on.
+        /// Writes the digits to the entry; a field that fills passes the focus on.
         @objc func textChanged(_ textField: UITextField) {
             let field = parent.field
             parent.entry[field] = textField.text ?? ""
             guard parent.entry[field].count == field.limit else { return }
-            parent.entry.clamp(field)
-            textField.text = parent.entry[field]
             if parent.focus == field, let next = field.next {
                 parent.focus = next
             }
