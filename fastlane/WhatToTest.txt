@@ -1,33 +1,37 @@
-Version 1.18.0 brings the new dates to the app. You can type a date and a time for a file and pick a time zone. The app now reads and saves dates and locations through Permanent's new backend, and it shows the richer dates that the web app can set (ranges, approximate dates, unknown dates). File details have a new design, and list rows now show the size and the date.
+Version 1.19.0 brings the new location to the app. In the file details, you can set the coordinates of a file with a long press on a map, or you can type them. You can also add a place and an address: search for a place, or type a custom one.
 
 This is a production build. It uses your real account, your real files and real payments.
 
 Please focus on:
 
-1. Set a date. On a file you may edit, tap the three-dot button, then Adjust date and time. Type a year, a month and a day, then tap Save. The list and the file details must show the new date. Open the same file on the web: the date must be the same.
+1. Set coordinates on the map. Open a file you may edit, then its details. In the Location box, tap Add coordinates. The Choose coordinates sheet must open. Press and hold a point on the map. A pin must drop there, and the field must show the coordinates of that point. Tap Save. The file details must show the map with the pin.
 
-2. Partial dates. Type only a year, or a year and a month, and save. The app must show exactly what you typed. Save must stay off while a part is missing, for example a day with no month.
+2. Type coordinates. Open Choose coordinates again and type a latitude and a longitude, for example 44.4268, 26.1025. The pin must move to that point. Type something that is not a coordinate: Save must stay off.
 
-3. Time and time zone. Add a time, then tap Time zone. Search for a city, a country or an offset such as +02:00 and pick one. Save. The time and the zone must show on the file. With no time, the time zone row must wait for a time.
+3. Clear coordinates. Open Choose coordinates on a file that has a pin and tap Clear coordinates. Save. The Location box must show Add coordinates again.
 
-4. Several files. Tap Select, pick a few files, and adjust the date for all of them. Each file must get the new date and keep its own time zone.
+4. Discard. Move the pin, then close the sheet with no save. The app must ask "Discard changes?". Keep editing must leave you on the sheet with your change. Discard must close the sheet and keep the old coordinates.
 
-5. Dates from the web. On the web, give a file a range (1985 to 1990), an approximate date and an unknown date. In the app, the list and the file details must show them in words. If the app cannot edit such a date, it must say "Coming soon to mobile" and show a message. It must never change that date.
+5. Search a place. In the Location box, tap Add a place or address. Type the name of a place, for example a museum or a street. Pick a result and save. The Location box must show the place and its address under the coordinates.
 
-6. Cancel. Open Adjust date and time, change nothing or tap the X. The date must stay as it was.
+6. Custom place. Search for a place that is on no map. The app must say "No places found". Tap Add custom place or address. Type a place name, an address, a city, a state and a postal code, and pick a country. Save. The Location box must show what you typed.
 
-7. Folders. A folder's menu must not offer Adjust date and time in this version.
+7. Edit and clear a place. Open the place again. Change the city and save: the new city must show. Open it one more time and tap Clear place and address: the place line must go back to Add a place or address. The coordinates must stay as they were.
 
-8. File details. Open a photo, then its details. The photo must glide into place, and glide back when you close. The date, the location and the other fields must be correct.
+8. The address form. On a small phone, open the custom form and tap each field. The keyboard must not cover the field in use. A tap outside a field must close the keyboard. The form must scroll under the title, and Cancel and Save must stay on the screen.
 
-9. Location. Set a location on a file and save. Close the app and open it again: the place must still be there. A city set on the web must show in the app.
+9. Web and app. Set coordinates and a place in the app, then open the same file on the web: both must be the same. Set a location on the web, then open the file in the app: both must show.
 
-10. Lists. Each row must show the file's size and date. Thumbnails must have small round corners. Open a folder with more than 60 items and scroll: the rest must load as you go, with no gaps and no repeats.
+10. Stay after a restart. Set coordinates and a place, close the app from the app switcher and open it again. Both must still be there.
 
-11. Shared with me. Open the three-dot menu on a file and on a folder that someone shared with you as Viewer. The badge must say Viewer and the menu must offer only Leave share. Check again with a file shared as Editor: Rename and Adjust date and time must be there.
+11. View only. Open a file that someone shared with you as Viewer. The Location box must show the location, and it must not let you change it.
 
-12. Video and audio. Open a video and an audio file you uploaded more than an hour ago. Each must play. Tap the screen while a video loads: the app must not close.
+12. No internet. Turn on Airplane Mode and try to save coordinates. The app must show a message and stay open. The old coordinates must stay.
 
-13. Smoke pass. Upload a photo, move a file with a drag, sort a folder, and switch archives. All must work as before.
+13. File details. Scroll the file details up and down. No scroll bar must show on the right. The date and the other fields must be correct, as in 1.18.0.
 
-14. Launch. Close the app from the app switcher and open it again a few times. It must not close on its own. If the service is down, the app must show a server error alert and stay open. This build has the crash fix from 1.17.1.
+14. Full archive. If your archive is full and you upload a file, the alert must have the title "Storage Balance Exceeded".
+
+15. Smoke pass. Upload a photo, set a date on a file, move a file with a drag, sort a folder, and switch archives. All must work as before.
+
+Note: if the Location box has no "Add a place or address" line, the place and address is off for your account. Skip steps 5 to 8 and tell us.
