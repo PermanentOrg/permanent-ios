@@ -216,6 +216,7 @@ struct AdjustDateAndTimeViewTests {
         #expect(fields.map(\.next) == [.month, .day, nil, .minute, .second, nil])
         #expect("TimeFormatLabel".localized() == "Time format")
         #expect("TimeFormatHint".localized() == "Double tap to change")
+        #expect("TimeFormat24H".localized() == "24H")
         #expect("ClearDateAndTime".localized() == "Clear date and time")
         #expect("SaveNeedsDate".localized() == "Enter a date first")
         #expect("TimeNeedsFullDate".localized() == "A complete date is required when time is provided.")
@@ -278,26 +279,102 @@ struct AdjustDateAndTimeViewTests {
         #expect(month.values.focus == nil)
     }
 
-    @Test("A full month past 12 reads 12 before the focus moves on")
-    func fullFieldIsPulledInsideItsBounds() {
+    @Test("A full month past 12 keeps its digits, passes the focus on and has its error")
+    func fullFieldKeepsItsDigits() {
         let month = typedField(.month, text: "2", focus: .month)
         month.textField.text = "22"
         month.coordinator.textChanged(month.textField)
 
-        #expect(month.values.entry.month == "12")
-        #expect(month.textField.text == "12")
+        #expect(month.values.entry.month == "22")
+        #expect(month.textField.text == "22")
         #expect(month.values.focus == .day)
+        #expect(month.values.entry.fieldError(in: [.year, .month, .day], editing: month.values.focus) == .monthOutOfRange)
     }
 
-    @Test("A zero left in the day reads 01 when the focus leaves it")
-    func leavingAFieldPullsItInsideItsBounds() {
+    @Test("A zero left in the day keeps its digit when the focus leaves it, and then has its error")
+    func leavingAFieldKeepsItsDigits() {
         let day = typedField(.day, text: "0", focus: .day)
+        #expect(day.values.entry.fieldError(in: [.year, .month, .day], editing: day.values.focus) == nil)
 
         day.coordinator.textFieldDidEndEditing(day.textField)
 
-        #expect(day.values.entry.day == "01")
-        #expect(day.textField.text == "01")
+        #expect(day.values.entry.day == "0")
+        #expect(day.textField.text == "0")
         #expect(day.values.focus == nil)
+        #expect(day.values.entry.fieldError(in: [.year, .month, .day], editing: day.values.focus) == .dayOutOfRange)
+    }
+
+    @Test("The pill has one width for AM, PM and 24H, so the time fields stay where they are")
+    func pillKeepsOneWidth() throws {
+        let formats = DateTimeEntry.TimeFormat.allCases
+        let pillWidths = formats.map { render(TimeFormatPill(format: $0) {}).sizeThatFits(in: CGSize(width: 390, height: 100)).width }
+        #expect(Set(pillWidths).count == 1, "pill widths \(pillWidths)")
+        #expect((pillWidths.first ?? 0) > 36, "the pill fits 24H, its widest label")
+
+        let fieldFrames = try formats.map { format -> [CGRect] in
+            var entry = DateTimeEntry(displayTime: "1985-10-23T05:30:15", legacy: nil)
+            entry.format = format
+            let box = DateTimeFieldsBox(fields: [.hour, .minute, .second], separator: ":", entry: .constant(entry), focus: .constant(nil)) {
+                TimeFormatPill(format: format) {}
+            }
+            let host = render(box.frame(width: 342))
+            let fields = textFields(in: host.view).map { $0.convert($0.bounds, to: host.view) }.sorted { $0.minX < $1.minX }
+            try #require(fields.count == 3)
+            return fields
+        }
+        #expect(fieldFrames[1] == fieldFrames[0], "PM against AM")
+        #expect(fieldFrames[2] == fieldFrames[0], "24H against AM")
+    }
+
+    @Test("The date fields and the time fields start at the same positions and have the same widths")
+    func dateAndTimeFieldsLineUp() throws {
+        let entry = DateTimeEntry(displayTime: "1985-10-23T05:30:15", legacy: nil)
+        let boxes: [([DateTimeEntry.Field], String)] = [([.year, .month, .day], "/"), ([.hour, .minute, .second], ":")]
+        let fieldFrames = try boxes.map { fields, separator -> [CGRect] in
+            let box = DateTimeFieldsBox(fields: fields, separator: separator, entry: .constant(entry), focus: .constant(nil)) {
+                TimeFormatPill(format: .am) {}
+            }
+            let host = render(box.frame(width: 342))
+            let frames = textFields(in: host.view).map { $0.convert($0.bounds, to: host.view) }.sorted { $0.minX < $1.minX }
+            try #require(frames.count == 3)
+            return frames
+        }
+        #expect(fieldFrames[0].map(\.minX) == fieldFrames[1].map(\.minX), "date \(fieldFrames[0]) time \(fieldFrames[1])")
+        #expect(fieldFrames[0].map(\.width) == fieldFrames[1].map(\.width))
+    }
+
+    // MARK: - Error banner
+
+    @Test("The banner renders alone and under a box, on each side of a range, and a valid box has none")
+    func bannerRenders() throws {
+        let viewModel = try fullViewModel(displayTime: "1985-10-23/1990-11-23")
+        viewModel.endEntry.month = "14"
+
+        #expect(viewModel.entry.fieldError(in: [.year, .month, .day]) == nil, "the From side has no error")
+        #expect(viewModel.endEntry.fieldError(in: [.year, .month, .day]) == .monthOutOfRange)
+        #expect(viewModel.endEntry.fieldError(in: [.hour, .minute, .second]) == nil, "the time box has none")
+        #expect(render(EditDateAndTimeView(viewModel: viewModel)).view != nil)
+        #expect(render(DateTimeErrorBanner(message: DateTimeFieldError.hourOutOfHalfDay.message)).view != nil)
+        #expect(DateTimeErrorBanner.padding == 8)
+        #expect(DateTimeErrorBanner.cornerRadius == 4)
+    }
+
+    @Test("A field error keeps the line under the title empty and Save off; Unknown on that side removes both")
+    func fieldErrorReplacesTheTitleLine() throws {
+        let viewModel = try fullViewModel(displayTime: "1985-10-23/1990-11-23")
+        viewModel.endEntry.month = "14"
+
+        #expect(viewModel.fieldError == .monthOutOfRange)
+        #expect(viewModel.validation == nil)
+        #expect(viewModel.preview == nil, "no date reads from a field that is not valid")
+        #expect(!viewModel.canSave)
+        #expect(viewModel.saveBlockedReason == "Month must be 1–12.")
+
+        viewModel.toggle(.unknown, on: true, side: .end)
+
+        #expect(viewModel.fieldError == nil)
+        #expect(viewModel.preview == "Oct. 23, 1985 — Unknown")
+        #expect(viewModel.canSave)
     }
 
     @Test("Starting and ending an edit reach the sheet's focus")
@@ -351,6 +428,10 @@ struct AdjustDateAndTimeViewTests {
         window.makeKeyAndVisible()
         host.view.layoutIfNeeded()
         return host
+    }
+
+    private func textFields(in view: UIView) -> [UITextField] {
+        view.subviews.flatMap { ($0 as? UITextField).map { [$0] } ?? textFields(in: $0) }
     }
 
     /// The two values a digits field writes, held where a test can read them back.

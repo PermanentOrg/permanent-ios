@@ -246,6 +246,16 @@
 "TimeNeedsHour" = "Add an hour";
 "TimeFormatAM" = "AM";
 "TimeFormatPM" = "PM";
+"TimeFormat24H" = "24H";
+"DateErrorYearTooShort" = "Year must have 4 digits.";
+"DateErrorYearInFuture" = "Year can't be in the future.";
+"DateErrorMonth" = "Month must be 1–12.";
+"DateErrorDay" = "Day must be 1–31.";
+"DateErrorDayNotInMonth" = "That day does not exist in the selected month and year.";
+"TimeErrorHourHalfDay" = "Hour must be 1–12 for AM/PM time. Switch to 24h.";
+"TimeErrorHourDay" = "Hour must be 0–23.";
+"TimeErrorMinute" = "Minutes must be 0–59.";
+"TimeErrorSecond" = "Seconds must be 0–59.";
 "TimeFormatLabel" = "Time format";
 "TimeFormatHint" = "Double tap to change";
 "DateFieldYear" = "Year";

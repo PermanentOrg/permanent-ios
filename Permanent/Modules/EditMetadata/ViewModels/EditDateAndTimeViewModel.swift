@@ -90,9 +90,20 @@ class EditDateAndTimeViewModel: ObservableObject {
         Self.savesToStela(selectedFiles, sessionArchiveId: sessionArchiveId())
     }
 
-    /// Why edtf.js refuses the date, for the line under the title; nil when it accepts it. Save waits on it.
+    /// Why edtf.js refuses the date, for the line under the title; nil when it accepts it. Save waits on it. A field
+    /// error has its own message under its box, so this line stays empty with one.
     var validation: String? {
-        offersMoreOptions ? gateError : nil
+        offersMoreOptions && fieldError == nil ? gateError : nil
+    }
+
+    /// The line under the title: what the Info row will show after the save. A field that is not valid makes no date.
+    var preview: String? {
+        fieldError == nil ? range.preview : nil
+    }
+
+    /// The first field of either side that is not valid, whether or not its message shows yet.
+    var fieldError: DateTimeFieldError? {
+        [range.start, range.end].compactMap { $0?.fieldError(in: DateTimeEntry.Field.allCases) }.first
     }
 
     init(
@@ -336,13 +347,13 @@ class EditDateAndTimeViewModel: ObservableObject {
 
     // MARK: - Save
 
-    /// Why Save is off, or nil when it can save. An empty Save would clear the date, which the sheet does not
-    /// offer for now; on each side a later field needs the ones before it, and a time needs a full date and an
-    /// hour. An empty side of a range is an open end. Last, edtf.js must accept the whole date.
+    /// Why Save is off, or nil when it can save: no date, a field out of its range, a later field without the ones
+    /// before it, a time without a full date and an hour, or a date edtf.js refuses. An empty range side is an open end.
     var saveBlockedReason: String? {
         if isReadingRecord { return "DateReading".localized() }
         if recordReadFailed { return "DateReadFailed".localized() }
         if range.isEmpty { return "SaveNeedsDate".localized() }
+        if let fieldError { return fieldError.message }
         for side in [range.start, range.end].compactMap({ $0 }) {
             if let reason = Self.blockedReason(for: side) { return reason }
         }
@@ -362,7 +373,7 @@ class EditDateAndTimeViewModel: ObservableObject {
     var canSave: Bool { saveBlockedReason == nil }
 
     func applyChanges() {
-        guard !isReadingRecord, !recordReadFailed, validation == nil else { return }
+        guard !isReadingRecord, !recordReadFailed, fieldError == nil, validation == nil else { return }
         // A complex date is only changed on web, so its file never gets the new date.
         let savable = savableIndices
         guard !savable.isEmpty else {
