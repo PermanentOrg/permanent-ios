@@ -5,6 +5,7 @@
 //  Created by Lucian Cerbu on 19.10.2026.
 //
 
+import CoreLocation
 import Foundation
 import Testing
 @testable import Permanent
@@ -74,6 +75,93 @@ struct ItemLocationServiceTests {
         #expect(server.calls.isEmpty)
     }
 
+    // MARK: - Saving coordinates
+
+    @Test("A coordinates save sends only latitude and longitude, to the record or the folder PATCH", arguments: [
+        (#""recordId": "301""#, "record 301"), (#""folderId": "55", "type": "type.folder.private""#, "folder 55")
+    ])
+    func coordinatesSaveSendsOnlyTheTwoNumbers(fields: String, route: String) async throws {
+        let server = FakeServer()
+        let outcome = await saveCoordinates(CLLocationCoordinate2D(latitude: 38.5, longitude: -9.25), to: try item(fields), server: server)
+
+        #expect(outcome)
+        #expect(server.calls.map(\.route) == [route])
+        let body = try #require(server.calls.first?.fields["location"] as? [String: Any])
+        #expect(NSDictionary(dictionary: body) == NSDictionary(dictionary: ["latitude": 38.5, "longitude": -9.25]))
+        #expect(server.calls.first?.fields.count == 1)
+    }
+
+    @Test("A clear sends null for both numbers, and the body is valid JSON")
+    func coordinatesClearSendsNulls() async throws {
+        let server = FakeServer()
+        let outcome = await saveCoordinates(nil, to: try item(#""recordId": "301""#), server: server)
+
+        #expect(outcome)
+        let fields = try #require(server.calls.first?.fields)
+        let body = try #require(fields["location"] as? [String: Any])
+        #expect(body.count == 2)
+        #expect(body["latitude"] is NSNull)
+        #expect(body["longitude"] is NSNull)
+        let sent = String(data: try JSONSerialization.data(withJSONObject: fields, options: .sortedKeys), encoding: .utf8)
+        #expect(sent == #"{"location":{"latitude":null,"longitude":null}}"#)
+    }
+
+    @Test("A failed coordinates PATCH answers false, and an item with no Stela id sends nothing")
+    func coordinatesSaveFailures() async throws {
+        let failing = FakeServer(failingRoute: "record 301")
+        let place = CLLocationCoordinate2D(latitude: 1, longitude: 2)
+        #expect(await saveCoordinates(place, to: try item(#""recordId": "301""#), server: failing) == false)
+        #expect(failing.calls.count == 1)
+
+        let unused = FakeServer()
+        #expect(await saveCoordinates(place, to: try item(#""recordId": "-1""#), server: unused) == false)
+        #expect(unused.calls.isEmpty)
+    }
+
+    // MARK: - Saving a place
+
+    @Test("A place save sends the six place keys and no coordinates, to the record or the folder PATCH", arguments: [
+        (#""recordId": "301""#, "record 301"), (#""folderId": "55", "type": "type.folder.private""#, "folder 55")
+    ])
+    func placeSaveSendsOnlyThePlace(fields: String, route: String) async throws {
+        let server = FakeServer()
+        let place = PlaceAddress(name: "Old family farm", address: "1520 Texas Ave", city: "Houston", state: "Texas", postalCode: "77002", country: "Romania")
+
+        let outcome = await savePlace(place, to: try item(fields), server: server)
+
+        #expect(outcome)
+        #expect(server.calls.map(\.route) == [route])
+        let body = try #require(server.calls.first?.fields["location"] as? [String: Any])
+        #expect(NSDictionary(dictionary: body) == NSDictionary(dictionary: [
+            "name": "Old family farm", "sublocation": "1520 Texas Ave", "city": "Houston", "state": "Texas",
+            "postalCode": "77002", "country": "Romania"
+        ]))
+        #expect(server.calls.first?.fields.count == 1)
+    }
+
+    @Test("A cleared place sends null for all six keys, and the body is valid JSON")
+    func placeClearSendsNulls() async throws {
+        let server = FakeServer()
+        let outcome = await savePlace(PlaceAddress(), to: try item(#""recordId": "301""#), server: server)
+
+        #expect(outcome)
+        let fields = try #require(server.calls.first?.fields)
+        let sent = String(data: try JSONSerialization.data(withJSONObject: fields, options: .sortedKeys), encoding: .utf8)
+        #expect(sent == #"{"location":{"city":null,"country":null,"name":null,"postalCode":null,"state":null,"sublocation":null}}"#)
+    }
+
+    @Test("A failed place PATCH answers false, and an item with no Stela id sends nothing")
+    func placeSaveFailures() async throws {
+        let failing = FakeServer(failingRoute: "record 301")
+        let place = PlaceAddress(name: "Old family farm")
+        #expect(await savePlace(place, to: try item(#""recordId": "301""#), server: failing) == false)
+        #expect(failing.calls.count == 1)
+
+        let unused = FakeServer()
+        #expect(await savePlace(place, to: try item(#""recordId": "-1""#), server: unused) == false)
+        #expect(unused.calls.isEmpty)
+    }
+
     // MARK: - Reading a folder
 
     @Test("A folder's location is read from Stela V2, and an empty one is nil", arguments: [
@@ -122,6 +210,24 @@ struct ItemLocationServiceTests {
         service.patchFolder = { file, fields, completion in server.patch("folder \(file.folderId)", fields, completion) }
         return await withCheckedContinuation { continuation in
             service.save(location, to: files) { continuation.resume(returning: $0) }
+        }
+    }
+
+    private func saveCoordinates(_ coordinates: CLLocationCoordinate2D?, to file: FileModel, server: FakeServer) async -> Bool {
+        var service = ItemLocationService()
+        service.patchRecord = { file, fields, completion in server.patch("record \(file.recordId)", fields, completion) }
+        service.patchFolder = { file, fields, completion in server.patch("folder \(file.folderId)", fields, completion) }
+        return await withCheckedContinuation { continuation in
+            service.saveCoordinates(coordinates, to: file) { continuation.resume(returning: $0) }
+        }
+    }
+
+    private func savePlace(_ place: PlaceAddress, to file: FileModel, server: FakeServer) async -> Bool {
+        var service = ItemLocationService()
+        service.patchRecord = { file, fields, completion in server.patch("record \(file.recordId)", fields, completion) }
+        service.patchFolder = { file, fields, completion in server.patch("folder \(file.folderId)", fields, completion) }
+        return await withCheckedContinuation { continuation in
+            service.savePlace(place, to: file) { continuation.resume(returning: $0) }
         }
     }
 

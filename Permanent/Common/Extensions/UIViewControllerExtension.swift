@@ -106,6 +106,21 @@ extension UIViewController {
 }
 
 extension UIViewController {
+    /// The full-archive alert of the app and the share extension. It offers no way to buy storage.
+    static func quotaExceededAlert(onOK: (() -> Void)? = nil) -> UIAlertController {
+        let alert = UIAlertController(
+            title: "Storage Balance Exceeded".localized(),
+            message: "Your archive is full. New uploads are paused.".localized(),
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "OK".localized(), style: .default) { _ in
+            onOK?()
+        })
+        return alert
+    }
+}
+
+extension UIViewController {
     func addDismissKeyboardGesture() {
         let tap: UITapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(UIViewController.dismissKeyboardTouchOutside))
                tap.cancelsTouchesInView = false

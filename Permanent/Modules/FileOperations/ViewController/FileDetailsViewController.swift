@@ -20,8 +20,6 @@ class FileDetailsViewController: BaseViewController<FilePreviewViewModel> {
         case description
         case date
         case location
-        /// The map under a set location, with its own row.
-        case locationMap
         case tags
         case uploaded
         case lastModified
@@ -65,12 +63,12 @@ class FileDetailsViewController: BaseViewController<FilePreviewViewModel> {
 
         collectionView.collectionViewLayout = layout
         collectionView.backgroundColor = .black
+        collectionView.showsVerticalScrollIndicator = false
 
         collectionView.register(FileDetailsTopCollectionViewCell.nib(), forCellWithReuseIdentifier: FileDetailsTopCollectionViewCell.identifier)
         collectionView.register(FileDetailsMenuCollectionViewCell.nib(), forCellWithReuseIdentifier: FileDetailsMenuCollectionViewCell.identifier)
         collectionView.register(FileDetailsBottomCollectionViewCell.nib(), forCellWithReuseIdentifier: FileDetailsBottomCollectionViewCell.identifier)
         collectionView.register(FileDetailsDateCollectionViewCell.nib(), forCellWithReuseIdentifier: FileDetailsDateCollectionViewCell.identifier)
-        collectionView.register(FileDetailsMapViewCellCollectionViewCell.nib(), forCellWithReuseIdentifier: FileDetailsMapViewCellCollectionViewCell.identifier)
         collectionView.register(TagsNamesCollectionViewCell.nib(), forCellWithReuseIdentifier: TagsNamesCollectionViewCell.identifier)
         collectionView.register(UICollectionViewCell.self, forCellWithReuseIdentifier: Self.infoRowCellIdentifier)
 
@@ -99,6 +97,7 @@ class FileDetailsViewController: BaseViewController<FilePreviewViewModel> {
         NotificationCenter.default.addObserver(self, selector: #selector(onDidUpdateData(_:)), name: .filePreviewVMDidSaveData, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onFailedUpdateData(_:)), name: .filePreviewVMSaveDataFailed, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onDidUpdateShares(_:)), name: ShareLinkViewModel.didUpdateSharesNotifName, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(textSizeDidChange), name: UIContentSizeCategory.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onDidUpdateShares(_:)), name: ShareItemViewModel.didUpdateSharesNotifName, object: nil)
     }
 
@@ -346,12 +345,9 @@ class FileDetailsViewController: BaseViewController<FilePreviewViewModel> {
 
     // MARK: - Info tab
 
-    /// The Info tab's cells: the rows, the map after a set location when the record has coordinates, and the tags row.
-    static func infoCells(rows: [FileInfoRowModel], hasMap: Bool, hasTags: Bool) -> [CellType] {
+    /// The Info tab's cells: the rows, then the tags row.
+    static func infoCells(rows: [FileInfoRowModel], hasTags: Bool) -> [CellType] {
         var cells = rows.map { cellType(for: $0.kind) }
-        if hasMap, let location = cells.firstIndex(of: .location) {
-            cells.insert(.locationMap, at: location + 1)
-        }
         if hasTags {
             cells.append(.tags)
         }
@@ -373,13 +369,28 @@ class FileDetailsViewController: BaseViewController<FilePreviewViewModel> {
             bottomSectionCells = Self.detailsCells
             return
         }
-        infoRows = viewModel?.infoRows() ?? []
-        bottomSectionCells = Self.infoCells(rows: infoRows, hasMap: viewModel?.infoTabHasMap ?? false, hasTags: viewModel?.infoTabHasTags ?? false)
+        infoRows = (viewModel?.infoRows() ?? []).map(withMeasuredAddress)
+        bottomSectionCells = Self.infoCells(rows: infoRows, hasTags: viewModel?.infoTabHasTags ?? false)
+    }
+
+    /// Sets how many lines a Location row's address takes at this screen's width, so the row height fits it.
+    private func withMeasuredAddress(_ row: FileInfoRowModel) -> FileInfoRowModel {
+        guard let address = row.place?.address else { return row }
+        var measured = row
+        let width = UIScreen.main.bounds.width - 2 * FileInfoRowModel.sideInset
+        measured.place?.addressLines = FileInfoRowModel.addressLineCount(address, rowWidth: width, style: row.style, compatibleWith: traitCollection)
+        return measured
     }
 
     func reloadBottomSection() {
         rebuildBottomSection()
         collectionView.reloadSections([1])
+    }
+
+    /// A new text size changes how many lines the address takes, so the rows are measured and drawn again.
+    @objc private func textSizeDidChange() {
+        guard isViewLoaded else { return }
+        DispatchQueue.main.async { [weak self] in self?.reloadBottomSection() }
     }
 
     /// The picture slot at the top of the list, laid out; the opening transition moves the photo into it.
@@ -401,11 +412,14 @@ class FileDetailsViewController: BaseViewController<FilePreviewViewModel> {
     private func infoRowCell(for row: FileInfoRowModel, at indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: Self.infoRowCellIdentifier, for: indexPath)
         cell.backgroundColor = .black
+        let mapCoordinates = row.kind == .location ? viewModel?.infoTabMapCoordinates : nil
         cell.contentConfiguration = UIHostingConfiguration {
-            FileInfoRow(model: row, onCommit: { [weak self] typed, done in
+            FileInfoRow(model: row, mapCoordinates: mapCoordinates, onCommit: { [weak self] typed, done in
                 self?.commit(typed, for: row.kind, done: done)
             }, onTap: { [weak self] in
                 self?.open(row.kind)
+            }, onPlaceTap: { [weak self] in
+                self?.openPlaceScreen()
             })
         }
         .margins(.vertical, 0)
@@ -475,14 +489,15 @@ class FileDetailsViewController: BaseViewController<FilePreviewViewModel> {
     }
 
     private func openLocationScreen() {
-        guard let locationSetVC = UIViewController.create(withIdentifier: .locationSetOnTap, from: .main) as? LocationSetViewController else { return }
-        locationSetVC.delegate = self
-        locationSetVC.file = file
-        locationSetVC.viewModel = viewModel
+        guard let viewModel else { return }
+        // A save posts the change itself, and the rows reload on it.
+        present(ChooseCoordinatesView.host(for: viewModel) { _ in }, animated: true)
+    }
 
-        let navigationVC = NavigationController(rootViewController: locationSetVC)
-        navigationVC.modalPresentationStyle = .fullScreen
-        present(navigationVC, animated: true)
+    private func openPlaceScreen() {
+        guard let viewModel, viewModel.isEditable else { return }
+        // A save posts the change itself, and the rows reload on it.
+        present(PlaceAddressSheet.host(for: viewModel) { _ in }, animated: true)
     }
 
     @objc func onDidUpdateData(_ notification: Notification) {
@@ -679,11 +694,6 @@ extension FileDetailsViewController: UICollectionViewDataSource {
 
             returnedCell = cell
 
-        case .locationMap:
-            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: FileDetailsMapViewCellCollectionViewCell.identifier, for: indexPath) as! FileDetailsMapViewCellCollectionViewCell
-
-            returnedCell = cell
-
         case .tags:
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: TagsNamesCollectionViewCell.identifier, for: indexPath) as! TagsNamesCollectionViewCell
 
@@ -718,7 +728,7 @@ extension FileDetailsViewController: UICollectionViewDelegateFlowLayout {
             open(.date)
         }
 
-        if currentCellType == .location || currentCellType == .locationMap {
+        if currentCellType == .location {
             open(.location)
         }
 
@@ -745,12 +755,17 @@ extension FileDetailsViewController: UICollectionViewDelegateFlowLayout {
             return CGSize(width: UIScreen.main.bounds.width, height: 40)
 
         case .name, .description, .date, .location:
-            let lines = infoRows.first { Self.cellType(for: $0.kind) == currentCellType }?.valueLineCount ?? 1
-            let height = FileInfoRowModel.height(for: infoRowStyle, lines: lines, compatibleWith: collectionView.traitCollection)
+            let row = infoRows.first { Self.cellType(for: $0.kind) == currentCellType }
+            let hasMap = currentCellType == .location && viewModel?.infoTabMapCoordinates != nil
+            let traits = collectionView.traitCollection
+            if let row, let place = row.place {
+                let height = FileInfoRowModel.locationHeight(
+                    for: infoRowStyle, hasCoordinates: row.isSet, placeLines: place.textLines, hasMap: hasMap, compatibleWith: traits
+                )
+                return CGSize(width: UIScreen.main.bounds.width, height: height)
+            }
+            let height = FileInfoRowModel.height(for: infoRowStyle, lines: row?.valueLineCount ?? 1, hasMap: hasMap, compatibleWith: traits)
             return CGSize(width: UIScreen.main.bounds.width, height: height)
-
-        case .locationMap:
-            return CGSize(width: UIScreen.main.bounds.width, height: (UIScreen.main.bounds.width * 0.5).rounded())
 
         case .tags:
             /*
@@ -814,13 +829,6 @@ extension FileDetailsViewController: UICollectionViewDelegateFlowLayout {
     
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, insetForSectionAt section: Int) -> UIEdgeInsets {
         return UIEdgeInsets(top: 10, left: 0, bottom: 5, right: 0)
-    }
-}
-
-// MARK: - LocationSetViewControllerDelegate
-extension FileDetailsViewController: LocationSetViewControllerDelegate {
-    func locationSetViewControllerDidUpdate(_ locationVC: LocationSetViewController) {
-        reloadBottomSection()
     }
 }
 

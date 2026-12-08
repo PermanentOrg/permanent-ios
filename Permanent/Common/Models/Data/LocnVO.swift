@@ -5,6 +5,7 @@
 //  Created by Adrian Creteanu on 12/11/2020.
 //
 
+import CoreLocation
 import Foundation
 
 struct LocnVOData: Model {
@@ -83,6 +84,21 @@ extension LocnVO {
             shown.append(part)
         }
         return shown.joined(separator: ", ")
+    }
+
+    /// A location with no field set, for a record that has none yet.
+    static var empty: LocnVO? {
+        try? decoder.decode(LocnVO.self, from: Data("{}".utf8))
+    }
+
+    /// A copy with new coordinates and every other field kept. Nil when the copy cannot be built.
+    func moved(to coordinates: CLLocationCoordinate2D) -> LocnVO? {
+        guard let data = try? JSONEncoder().encode(self),
+              var fields = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        fields["latitude"] = coordinates.latitude
+        fields["longitude"] = coordinates.longitude
+        guard let moved = try? JSONSerialization.data(withJSONObject: fields) else { return nil }
+        return try? Self.decoder.decode(Self.self, from: moved)
     }
 
     private static func text(_ value: String?) -> String? {

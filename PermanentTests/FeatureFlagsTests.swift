@@ -72,6 +72,19 @@ struct FeatureFlagsTests {
         #expect(flags.editsFolderDates)
     }
 
+    @Test("The place and address line is off until the server lists uncertain-locations, whatever else is on")
+    func placeAndAddressStartsOff() throws {
+        let flags = try fresh()
+        #expect(!flags.showsPlaceAndAddress)
+
+        flags.apply(names: ["edtf-date", "folder-date-edit"])
+        #expect(!flags.showsPlaceAndAddress)
+
+        flags.apply(names: ["uncertain-locations"])
+        #expect(flags.showsPlaceAndAddress)
+        #expect(FeatureFlags.uncertainLocationsName == "uncertain-locations")
+    }
+
     @Test("The completion runs on the main thread")
     func completionOnMain() async throws {
         let flags = try fresh()

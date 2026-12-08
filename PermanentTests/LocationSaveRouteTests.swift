@@ -5,6 +5,7 @@
 //  Created by Lucian Cerbu on 19.10.2026.
 //
 
+import CoreLocation
 import Foundation
 import Testing
 @testable import Permanent
@@ -49,6 +50,83 @@ struct LocationSaveRouteTests {
         #expect(server.patches.count == 1)
         #expect(server.v1Locations.map(\.recordIds) == [[301]])
         #expect(server.v1Locations.first?.location?.locality == "New York")
+    }
+
+    // MARK: - Coordinates save
+
+    @Test("A coordinates save sends one V2 PATCH with only the two numbers and no V1 call")
+    func coordinatesSaveGoesToV2() async throws {
+        let file = try record(#""recordId": "301", "archiveId": "5""#)
+        let server = FakeServer(patchSucceeds: true)
+        let viewModel = previewViewModel(file: file, server: server)
+
+        let outcome = await result { done in
+            viewModel.saveCoordinates(CLLocationCoordinate2D(latitude: 38.5, longitude: -9.25), completion: done)
+        }
+
+        #expect(outcome == true)
+        #expect(server.patches.map(\.recordId) == [301])
+        let body = try #require(server.patches.first?.fields["location"] as? [String: Any])
+        #expect(NSDictionary(dictionary: body) == NSDictionary(dictionary: ["latitude": 38.5, "longitude": -9.25]))
+        #expect(server.v1Locations.isEmpty)
+    }
+
+    @Test("A failed coordinates save sends one V1 update with the record's address and the new numbers")
+    func coordinatesFailureRetriesV1WithTheAddress() async throws {
+        let file = try record(#""recordId": "301", "archiveId": "5""#)
+        let server = FakeServer(patchSucceeds: false)
+        let viewModel = previewViewModel(file: file, server: server)
+        viewModel.recordVO = try loaded(location: picked())
+
+        let outcome = await result { done in
+            viewModel.saveCoordinates(CLLocationCoordinate2D(latitude: 38.5, longitude: -9.25), completion: done)
+        }
+
+        #expect(outcome == true)
+        #expect(server.patches.count == 1)
+        #expect(server.v1Locations.map(\.recordIds) == [[301]])
+        let sent = try #require(server.v1Locations.first?.location)
+        #expect(sent.locality == "New York")
+        #expect(sent.streetName == "1 Main St")
+        #expect(sent.latitude == 38.5)
+        #expect(sent.longitude == -9.25)
+    }
+
+    @Test("A failed coordinates save on a record with no location sends V1 only the two numbers")
+    func coordinatesFailureRetriesV1WithNoAddress() async throws {
+        let file = try record(#""recordId": "301", "archiveId": "5""#)
+        let server = FakeServer(patchSucceeds: false)
+        let viewModel = previewViewModel(file: file, server: server)
+
+        let outcome = await result { done in
+            viewModel.saveCoordinates(CLLocationCoordinate2D(latitude: 38.5, longitude: -9.25), completion: done)
+        }
+
+        #expect(outcome == true)
+        let sent = try #require(server.v1Locations.first?.location)
+        #expect(sent.latitude == 38.5)
+        #expect(sent.longitude == -9.25)
+        #expect(sent.addressText.isEmpty)
+    }
+
+    @Test("A clear sends null for both numbers; a failed clear answers false with no V1 call")
+    func clearNeverGoesToV1() async throws {
+        let file = try record(#""recordId": "301", "archiveId": "5""#)
+        let saved = FakeServer(patchSucceeds: true)
+        let savedModel = previewViewModel(file: file, server: saved)
+        let cleared = await result { done in savedModel.saveCoordinates(nil, completion: done) }
+        #expect(cleared == true)
+        let body = try #require(saved.patches.first?.fields["location"] as? [String: Any])
+        #expect(body["latitude"] is NSNull)
+        #expect(body["longitude"] is NSNull)
+
+        let failing = FakeServer(patchSucceeds: false)
+        let viewModel = previewViewModel(file: file, server: failing)
+        viewModel.recordVO = try loaded(location: picked())
+        let outcome = await result { done in viewModel.saveCoordinates(nil, completion: done) }
+        #expect(outcome == false)
+        #expect(failing.patches.count == 1)
+        #expect(failing.v1Locations.isEmpty)
     }
 
     // MARK: - Batch save
@@ -103,6 +181,13 @@ struct LocationSaveRouteTests {
     private func picked() throws -> LocnVO {
         let json = #"{ "streetName": "1 Main St", "locality": "New York", "country": "United States", "latitude": 40.7128, "longitude": -74.006 }"#
         return try LocnVO.decoder.decode(LocnVO.self, from: Data(json.utf8))
+    }
+
+    /// The record as the screen holds it after its read, with the given location.
+    private func loaded(location: LocnVO) throws -> RecordVO {
+        let fields = try JSONSerialization.jsonObject(with: JSONEncoder().encode(location))
+        let json = try JSONSerialization.data(withJSONObject: ["RecordVO": ["recordId": 301, "LocnVO": fields]])
+        return try JSONDecoder().decode(RecordVO.self, from: json)
     }
 
     private func record(_ fields: String) throws -> FileModel {
