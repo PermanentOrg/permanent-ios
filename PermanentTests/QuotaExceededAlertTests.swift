@@ -13,7 +13,7 @@ final class QuotaExceededAlertTests: XCTestCase {
     func testAlert_ShowsTheFullArchiveText() {
         let alert = UIViewController.quotaExceededAlert()
 
-        XCTAssertEqual(alert.title, "Quota Exceeded")
+        XCTAssertEqual(alert.title, "Storage Balance Exceeded")
         XCTAssertEqual(alert.message, "Your archive is full. New uploads are paused.")
         XCTAssertEqual(alert.preferredStyle, .alert)
     }

@@ -5,6 +5,7 @@
 //  Created by Lucian Cerbu on 22.02.2021.
 //
 
+import CoreLocation
 import UIKit
 import WebKit
 import AVKit
@@ -449,23 +450,27 @@ class FilePreviewViewModel: ViewModelInterface {
         update(file: file, name: nil, description: typed, date: nil, location: nil, completion: completion)
     }
 
-    /// The Info tab's rows, in order. A member with the edit right gets all four, boxed; another member only the
-    /// rows that hold a value, plain. A complex date gives every member the web-only Date row.
-    func infoRows() -> [FileInfoRowModel] {
+    /// The Info tab's rows, in order: all four, boxed, with the edit right; else only the rows with a value, plain.
+    /// A complex date gives the web-only Date row. With `showsPlace` the Location value is the coordinates alone.
+    func infoRows(showsPlace: Bool = FeatureFlags.shared.showsPlaceAndAddress) -> [FileInfoRowModel] {
         let record = recordVO?.recordVO
         let style: FileInfoRowModel.Style = isEditable ? .boxed : .plain
         let values: [(FileInfoRowModel.Kind, String?)] = [
             (.name, record?.displayName ?? name),
             (.description, record?.recordVODescription),
             (.date, infoRowDate()),
-            (.location, record?.locnVO.map { getAddressString([$0.addressText], false) })
+            (.location, record?.locnVO.flatMap { locationRowText($0, coordinatesOnly: showsPlace) })
         ]
         let complexDate = infoRowComplexDate()
         return values.compactMap { kind, value in
             let rowComplexDate = kind == .date ? complexDate : nil
             let shown = rowComplexDate?.infoText ?? value
-            let row = FileInfoRowModel(kind: kind, value: shown, style: style, complexDate: rowComplexDate)
-            return isEditable || row.isSet ? row : nil
+            var row = FileInfoRowModel(kind: kind, value: shown, style: style, complexDate: rowComplexDate)
+            if kind == .location, showsPlace {
+                let saved = PlaceAddress(location: record?.locnVO)
+                row.place = FileInfoRowModel.Place(name: saved.rowName, address: saved.rowAddress)
+            }
+            return isEditable || row.isSet || row.place?.isSet == true ? row : nil
         }
     }
 
@@ -492,9 +497,18 @@ class FilePreviewViewModel: ViewModelInterface {
         return DateUtils.infoRowDate(displayTime: record?.displayTime, legacy: record?.displayDT, zoneAbbreviation: suffix)
     }
 
-    /// True when the Info tab shows the map: the record has coordinates.
-    var infoTabHasMap: Bool {
-        recordVO?.recordVO?.locnVO?.latitude != nil && recordVO?.recordVO?.locnVO?.longitude != nil
+    /// The Location row's text: the coordinates in decimal degrees, else the address of a location that has none.
+    private func locationRowText(_ location: LocnVO, coordinatesOnly: Bool) -> String? {
+        guard let latitude = location.latitude, let longitude = location.longitude else {
+            return coordinatesOnly ? nil : getAddressString([location.addressText], false)
+        }
+        return CoordinatesText.decimalDegrees(CLLocationCoordinate2D(latitude: latitude, longitude: longitude))
+    }
+
+    /// The place of the map in the Info tab's Location row: the record's coordinates, when it has them.
+    var infoTabMapCoordinates: CLLocationCoordinate2D? {
+        guard let latitude = recordVO?.recordVO?.locnVO?.latitude, let longitude = recordVO?.recordVO?.locnVO?.longitude else { return nil }
+        return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }
 
     /// True when the Info tab shows the tags row: the member can add tags, or the record has some to show.
@@ -540,6 +554,53 @@ class FilePreviewViewModel: ViewModelInterface {
             } else {
                 ItemLocationService.logger.notice("Location not saved through Stela V2, saving through V1.")
                 self.updateV1(file: file, name: nil, description: nil, date: nil, location: location, completion: completion) // failsafe
+            }
+        }
+    }
+
+    /// Saves the coordinates and keeps the address; nil removes them. A failed set retries once through V1 with
+    /// the record's own location. V1 cannot remove coordinates, so a failed clear answers false.
+    func saveCoordinates(_ coordinates: CLLocationCoordinate2D?, completion: @escaping (Bool) -> Void) {
+        let file = file
+        var service = ItemLocationService()
+        service.patchRecord = { [weak self] file, fields, done in
+            guard let self = self else { done(false); return }
+            self.sendPatchRecord(recordId: file.recordId, fields: fields, completion: done)
+        }
+        service.saveCoordinates(coordinates, to: file) { [weak self] succeeded in
+            DispatchQueue.main.async {
+                guard let self = self else { completion(false); return }
+                if succeeded {
+                    self.getRecord(file: file) { _ in
+                        NotificationCenter.default.post(name: .filePreviewVMDidSaveData, object: self)
+                        completion(true)
+                    }
+                } else if let coordinates, let location = (self.recordVO?.recordVO?.locnVO ?? LocnVO.empty)?.moved(to: coordinates) {
+                    ItemLocationService.logger.notice("Coordinates not saved through Stela V2, saving through V1.")
+                    self.updateV1(file: file, name: nil, description: nil, date: nil, location: location, completion: completion) // failsafe
+                } else {
+                    completion(false)
+                }
+            }
+        }
+    }
+
+    /// Saves the place name and address and keeps the coordinates. A failed save answers false; the old V1 save
+    /// cannot clear a field, so there is no retry through it.
+    func savePlace(_ place: PlaceAddress, completion: @escaping (Bool) -> Void) {
+        let file = file
+        var service = ItemLocationService()
+        service.patchRecord = { [weak self] file, fields, done in
+            guard let self = self else { done(false); return }
+            self.sendPatchRecord(recordId: file.recordId, fields: fields, completion: done)
+        }
+        service.savePlace(place, to: file) { [weak self] succeeded in
+            DispatchQueue.main.async {
+                guard let self = self, succeeded else { completion(false); return }
+                self.getRecord(file: file) { _ in
+                    NotificationCenter.default.post(name: .filePreviewVMDidSaveData, object: self)
+                    completion(true)
+                }
             }
         }
     }
