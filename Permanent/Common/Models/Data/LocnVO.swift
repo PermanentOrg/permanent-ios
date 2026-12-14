@@ -21,6 +21,8 @@ struct LocnVO: Model {
     let displayName: String?
     // The newer fields; the web saves a location with these and leaves locality and the street parts empty.
     let name, sublocation, city: String?
+    /// How sure the member is of the place: unknown, approximate, uncertain or approximate-uncertain.
+    let precision: String?
     let geoCodeLookup: String?
     let streetName, streetNumber, locality, adminOneName: String?
     let postalCode, adminOneCode: JSONAny? // TODO
@@ -58,7 +60,7 @@ struct LocnVO: Model {
     }
     enum CodingKeys: String, CodingKey {
         case locnID = "locnId"
-        case displayName, name, sublocation, city, geoCodeLookup, streetNumber, streetName, postalCode, locality, adminOneName, adminOneCode, adminTwoName, adminTwoCode, country, countryCode, geometryType, boundSouth, boundWest, boundNorth, boundEast, geometryAsArray, geoCodeType
+        case displayName, name, sublocation, city, precision, geoCodeLookup, streetNumber, streetName, postalCode, locality, adminOneName, adminOneCode, adminTwoName, adminTwoCode, country, countryCode, geometryType, boundSouth, boundWest, boundNorth, boundEast, geometryAsArray, geoCodeType
         case geoCodeResponseAsXML = "geoCodeResponseAsXml"
         case timeZoneID = "timeZoneId"
         case status, type, createdDT, updatedDT
@@ -84,6 +86,11 @@ extension LocnVO {
             shown.append(part)
         }
         return shown.joined(separator: ", ")
+    }
+
+    /// True with no coordinates and no address text; the old location rows then show their "no location" text.
+    var showsNothing: Bool {
+        (latitude == nil || longitude == nil) && addressText.isEmpty
     }
 
     /// A location with no field set, for a record that has none yet.

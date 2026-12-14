@@ -7,7 +7,8 @@
 
 import UIKit
 
-/// The state of the place and address sheet: which screen shows, the search, the form's six texts, and the save.
+/// The state of the place and address sheet: which screen shows, the search, the form's six texts and three
+/// switches, and the save.
 final class PlaceAddressViewModel: ObservableObject {
     typealias Save = (_ place: PlaceAddress, _ completion: @escaping (Bool) -> Void) -> Void
     /// Runs the work after the member stops typing, and answers with a way to cancel it.
@@ -24,6 +25,11 @@ final class PlaceAddressViewModel: ObservableObject {
 
     enum Field: CaseIterable {
         case name, address, city, state, postalCode
+    }
+
+    /// The three switches under the Country row.
+    enum Option: CaseIterable {
+        case approximate, uncertain, unknown
     }
 
     enum Matches: Equatable {
@@ -129,8 +135,9 @@ final class PlaceAddressViewModel: ObservableObject {
     }
 
     /// "Search a place..." shows on the form of a saved place, which has no search behind it.
+    /// An unknown place has nothing to search.
     var showsSearchRow: Bool {
-        screens.first == .form
+        screens.first == .form && !place.isUnknown
     }
 
     var showsClear: Bool {
@@ -139,11 +146,25 @@ final class PlaceAddressViewModel: ObservableObject {
 
     /// Save is on for a form that differs from the saved place; a new place also needs text in a field.
     var canSave: Bool {
-        place != saved && !(saved.isEmpty && place.isEmpty) && !isSaving
+        losesChangesOnClose && !(saved.isEmpty && place.isEmpty) && !isSaving
     }
 
+    /// Texts that an unknown place hides are not a change: the save drops them.
     var losesChangesOnClose: Bool {
-        place != saved
+        place.toSave != saved.toSave
+    }
+
+    /// Unknown shows the other two switches as off; their values come back when it goes off.
+    func isOn(_ option: Option) -> Bool {
+        switch option {
+        case .approximate: return place.isApproximate && !place.isUnknown
+        case .uncertain: return place.isUncertain && !place.isUnknown
+        case .unknown: return place.isUnknown
+        }
+    }
+
+    func isEnabled(_ option: Option) -> Bool {
+        !isSaving && (option == .unknown || !place.isUnknown)
     }
 
     func text(of field: Field) -> String {
@@ -195,7 +216,8 @@ final class PlaceAddressViewModel: ObservableObject {
 
                 case .failure where self.isConnected():
                     self.matches = .none
-                    self.message = .searchFailed
+                    // A member who left the search for the form gets no alert about it.
+                    if self.screen == .search { self.message = .searchFailed }
 
                 case .failure:
                     self.showNoInternet()
@@ -269,6 +291,16 @@ final class PlaceAddressViewModel: ObservableObject {
         place.name = ""
     }
 
+    /// A switch does not make the place a custom one, so the title stays.
+    func setOption(_ option: Option, on: Bool) {
+        guard isEnabled(option) else { return }
+        switch option {
+        case .approximate: place.isApproximate = on
+        case .uncertain: place.isUncertain = on
+        case .unknown: place.isUnknown = on
+        }
+    }
+
     func openCountry() {
         guard !isSaving else { return }
         screens.append(.country)
@@ -293,7 +325,7 @@ final class PlaceAddressViewModel: ObservableObject {
         screens.removeLast()
     }
 
-    /// Empties the six texts in the form; Save then clears them on the server. The coordinates are not touched.
+    /// Empties the six texts and the three switches; Save then clears them on the server. The coordinates are not touched.
     func clear() {
         guard !isSaving else { return }
         place = PlaceAddress()
@@ -316,7 +348,7 @@ final class PlaceAddressViewModel: ObservableObject {
             return
         }
         isSaving = true
-        save(place) { [weak self] saved in
+        save(place.toSave) { [weak self] saved in
             Self.onMain {
                 guard let self else { return }
                 self.isSaving = false
