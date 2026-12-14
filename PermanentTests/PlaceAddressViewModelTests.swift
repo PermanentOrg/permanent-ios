@@ -97,6 +97,22 @@ struct PlaceAddressViewModelTests {
         #expect(sheet.message == .searchFailed)
     }
 
+    @Test("A search that fails after the member opened the custom form shows no alert over the form")
+    func failedSearchBehindTheFormShowsNoAlert() {
+        let server = FakeServer()
+        server.searchFails = true
+        server.holdsAnswers = true
+        let sheet = makeSheet(server: server)
+
+        sheet.typeSearch("The Westin")
+        server.endTyping()
+        sheet.addCustom()
+        server.answerHeldSearches()
+
+        #expect(sheet.screen == .form)
+        #expect(sheet.message == nil)
+    }
+
     @Test("Emptied text removes the matches and drops the answer that is on its way")
     func emptiedTextDropsTheAnswer() {
         let server = FakeServer()
@@ -356,6 +372,150 @@ struct PlaceAddressViewModelTests {
         sheet.saveChanges()
 
         #expect(server.saves == [PlaceAddress()])
+        #expect(sheet.didSave)
+    }
+
+    // MARK: - Switches
+
+    private typealias Option = PlaceAddressViewModel.Option
+
+    @Test("A saved place opens with its switches as saved")
+    func opensWithSavedSwitches() {
+        var saved = westin
+        saved.isApproximate = true
+        let sheet = makeSheet(saved: saved)
+
+        #expect(Option.allCases.map(sheet.isOn) == [true, false, false])
+        #expect(Option.allCases.allSatisfy(sheet.isEnabled))
+        #expect(!sheet.canSave)
+    }
+
+    @Test("A switch alone turns Save on, keeps the title, and its change is asked about on close", arguments: PlaceAddressViewModel.Option.allCases)
+    func switchIsAChange(option: PlaceAddressViewModel.Option) {
+        let sheet = makeSheet(saved: westin)
+
+        sheet.setOption(option, on: true)
+
+        #expect(sheet.isOn(option))
+        #expect(sheet.title == "Edit place or address")
+        #expect(sheet.canSave)
+        #expect(sheet.losesChangesOnClose)
+
+        sheet.setOption(option, on: false)
+
+        #expect(!sheet.canSave)
+        #expect(!sheet.losesChangesOnClose)
+    }
+
+    @Test("A switch on a picked place keeps the title and the name chip")
+    func switchKeepsThePickedForm() {
+        let sheet = makeSheet()
+        sheet.typeSearch("westin")
+        sheet.pick(match)
+
+        sheet.setOption(.approximate, on: true)
+
+        #expect(sheet.title == "Add a place or address")
+        #expect(sheet.showsNameChip)
+        #expect(sheet.place.isApproximate)
+    }
+
+    @Test("Unknown shows the other two switches off and disabled, hides the search row, and gives all back when it goes off")
+    func unknownHoldsTheOtherSwitches() {
+        let sheet = makeSheet(saved: westin)
+        sheet.setOption(.uncertain, on: true)
+
+        sheet.setOption(.unknown, on: true)
+
+        #expect(Option.allCases.map(sheet.isOn) == [false, false, true])
+        #expect(Option.allCases.map(sheet.isEnabled) == [false, false, true])
+        #expect(!sheet.showsSearchRow)
+        #expect(sheet.showsClear)
+
+        sheet.setOption(.approximate, on: true)
+        #expect(!sheet.place.isApproximate)
+
+        sheet.setOption(.unknown, on: false)
+
+        #expect(Option.allCases.map(sheet.isOn) == [false, true, false])
+        #expect(Option.allCases.allSatisfy(sheet.isEnabled))
+        #expect(sheet.showsSearchRow)
+        #expect(sheet.text(of: .name) == "The Westin Houston Downtown")
+    }
+
+    @Test("An unknown place saves with no text and no other switch")
+    func unknownSavesNoText() {
+        let server = FakeServer()
+        let sheet = makeSheet(saved: westin, server: server)
+        sheet.setOption(.approximate, on: true)
+        sheet.setOption(.unknown, on: true)
+
+        sheet.saveChanges()
+
+        #expect(server.saves == [PlaceAddress(isUnknown: true)])
+        #expect(sheet.didSave)
+    }
+
+    @Test("A saved unknown place opens with no search row; text that Unknown hides is not a change")
+    func savedUnknownOpens() {
+        let sheet = makeSheet(saved: PlaceAddress(isUnknown: true))
+
+        #expect(sheet.screen == .form)
+        #expect(sheet.isOn(.unknown))
+        #expect(!sheet.showsSearchRow)
+        #expect(sheet.showsClear)
+        #expect(!sheet.canSave)
+
+        sheet.setOption(.unknown, on: false)
+        sheet.type("Farm", in: .name)
+        sheet.setOption(.unknown, on: true)
+
+        #expect(!sheet.canSave)
+        #expect(!sheet.losesChangesOnClose)
+    }
+
+    @Test("A new custom place with only a switch on can be saved")
+    func switchAloneCanBeSaved() {
+        let server = FakeServer()
+        let sheet = makeSheet(server: server)
+        sheet.addCustom()
+        #expect(!sheet.canSave)
+
+        sheet.setOption(.unknown, on: true)
+        #expect(sheet.canSave)
+        sheet.saveChanges()
+
+        #expect(server.saves == [PlaceAddress(isUnknown: true)])
+    }
+
+    @Test("Clear turns the switches off too")
+    func clearTurnsSwitchesOff() {
+        var saved = westin
+        saved.isApproximate = true
+        saved.isUncertain = true
+        let server = FakeServer()
+        let sheet = makeSheet(saved: saved, server: server)
+
+        sheet.clear()
+
+        #expect(Option.allCases.map(sheet.isOn) == [false, false, false])
+        sheet.saveChanges()
+        #expect(server.saves == [PlaceAddress()])
+    }
+
+    @Test("During a save no switch changes")
+    func switchesWaitForTheSave() {
+        let server = FakeServer()
+        server.holdsAnswers = true
+        let sheet = makeSheet(saved: westin, server: server)
+        sheet.setOption(.approximate, on: true)
+        sheet.saveChanges()
+
+        sheet.setOption(.uncertain, on: true)
+
+        #expect(!Option.allCases.contains(where: sheet.isEnabled))
+        #expect(!sheet.place.isUncertain)
+        server.answerHeldSaves(true)
         #expect(sheet.didSave)
     }
 

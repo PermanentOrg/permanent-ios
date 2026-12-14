@@ -44,7 +44,7 @@ class FileDetailsMapViewCellCollectionViewCell: FileDetailsBaseCollectionViewCel
         titleLabelField.textColor = .white
         titleLabelField.font = TextFontStyle.style9.font
 
-        if let locnVO = viewModel.recordVO?.recordVO?.locnVO {
+        if let locnVO = viewModel.recordVO?.recordVO?.locnVO, !locnVO.showsNothing {
             let address = viewModel.getAddressString([locnVO.addressText])
             detailsLabelField.text = address
         } else {

@@ -27,6 +27,7 @@ struct ItemLocationService {
         let operation = APIOperation(FolderV2Endpoint.getFolderById(folderId: folderId, shareToken: ""))
         operation.execute(in: APIRequestDispatcher()) { completion($0) }
     }
+    var sessionArchiveId: () -> Int? = { AuthenticationManager.shared.session?.selectedArchive?.archiveID }
 
     /// Saves `location` on every item, one PATCH at a time and in order. True only when every PATCH succeeded.
     func save(_ location: LocnVO, to files: [FileModel], completion: @escaping (Bool) -> Void) {
@@ -60,8 +61,9 @@ struct ItemLocationService {
     }
 
     /// Saves only the place name and the address texts of one item, so its coordinates stay. An empty text clears its field.
+    /// An item of another archive sends nothing and answers false: its read can lack the precision, and a save would erase it.
     func savePlace(_ place: PlaceAddress, to file: FileModel, completion: @escaping (Bool) -> Void) {
-        guard Self.hasStelaId(file) else {
+        guard Self.hasStelaId(file), isInSessionArchive(file) else {
             completion(false)
             return
         }
@@ -83,6 +85,11 @@ struct ItemLocationService {
 
     private static func hasStelaId(_ file: FileModel) -> Bool {
         file.type.isFolder ? file.folderId > 0 : file.recordId > 0
+    }
+
+    private func isInSessionArchive(_ file: FileModel) -> Bool {
+        guard let sessionArchiveId = sessionArchiveId() else { return false }
+        return file.archiveId > 0 && file.archiveId == sessionArchiveId
     }
 
     private static func send(_ endpoint: RequestProtocol, completion: @escaping (Bool) -> Void) {

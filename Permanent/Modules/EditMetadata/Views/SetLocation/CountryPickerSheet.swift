@@ -66,11 +66,14 @@ struct CountryPickerSheet: View {
                 // A shorter list keeps the old scroll position, which can be past its end.
                 if let first = countries.first { proxy.scrollTo(first.code, anchor: .top) }
             }
-            .onAppear { showChosen(with: proxy) }
+            .onAppear {
+                // The list comes back after "No results" with text in the field; it then stays at its top.
+                if searchText.isEmpty { showChosen(with: proxy) }
+            }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
-                guard !didSettleOverKeyboard, searchText.isEmpty else { return }
+                guard !didSettleOverKeyboard else { return }
                 didSettleOverKeyboard = true
-                showChosen(with: proxy)
+                if searchText.isEmpty { showChosen(with: proxy) }
             }
         }
     }
