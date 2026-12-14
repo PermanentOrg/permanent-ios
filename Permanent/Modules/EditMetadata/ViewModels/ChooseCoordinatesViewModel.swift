@@ -12,9 +12,10 @@ import UIKit
 final class ChooseCoordinatesViewModel: ObservableObject {
     typealias Save = (_ coordinates: CLLocationCoordinate2D?, _ completion: @escaping (Bool) -> Void) -> Void
 
-    /// What the sheet asks the member: to confirm a close that loses changes, or to read that the save failed.
+    /// What the sheet tells the member: to confirm a close that loses changes, that the save failed,
+    /// or that the typed text names no place.
     enum Message: Identifiable {
-        case discardChanges, saveFailed
+        case discardChanges, saveFailed, notRecognized
 
         var id: Self { self }
     }
@@ -53,9 +54,9 @@ final class ChooseCoordinatesViewModel: ObservableObject {
         !CoordinatesText.isSamePlace(coordinates, opening)
     }
 
-    /// Save shows only for a change that can be saved.
+    /// Save shows for a change, and for text that names no place; a tap then says how to write it.
     var showsSave: Bool {
-        isValid && hasChange
+        hasChange || !isValid
     }
 
     /// True when a close would lose something the member did: a moved pin, or typed text that names no place.
@@ -123,8 +124,14 @@ final class ChooseCoordinatesViewModel: ObservableObject {
         return false
     }
 
+    /// Text that names no place is not saved; the member reads how to write coordinates.
     func saveChanges() {
-        guard showsSave, !isSaving else { return }
+        guard !isSaving else { return }
+        guard isValid else {
+            message = .notRecognized
+            return
+        }
+        guard hasChange else { return }
         isSaving = true
         save(coordinates) { [weak self] saved in
             DispatchQueue.main.async {
