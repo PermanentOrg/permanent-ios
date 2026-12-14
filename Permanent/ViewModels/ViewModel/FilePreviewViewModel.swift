@@ -468,7 +468,7 @@ class FilePreviewViewModel: ViewModelInterface {
             var row = FileInfoRowModel(kind: kind, value: shown, style: style, complexDate: rowComplexDate)
             if kind == .location, showsPlace {
                 let saved = PlaceAddress(location: record?.locnVO)
-                row.place = FileInfoRowModel.Place(name: saved.rowName, address: saved.rowAddress)
+                row.place = FileInfoRowModel.Place(name: saved.rowName, address: saved.rowAddress, typedName: saved.typedName)
             }
             return isEditable || row.isSet || row.place?.isSet == true ? row : nil
         }
@@ -590,6 +590,7 @@ class FilePreviewViewModel: ViewModelInterface {
     func savePlace(_ place: PlaceAddress, completion: @escaping (Bool) -> Void) {
         let file = file
         var service = ItemLocationService()
+        service.sessionArchiveId = sessionArchiveId
         service.patchRecord = { [weak self] file, fields, done in
             guard let self = self else { done(false); return }
             self.sendPatchRecord(recordId: file.recordId, fields: fields, completion: done)

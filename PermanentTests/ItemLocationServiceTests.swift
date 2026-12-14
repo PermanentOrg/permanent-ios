@@ -125,7 +125,7 @@ struct ItemLocationServiceTests {
     ])
     func placeSaveSendsOnlyThePlace(fields: String, route: String) async throws {
         let server = FakeServer()
-        let place = PlaceAddress(name: "Old family farm", address: "1520 Texas Ave", city: "Houston", state: "Texas", postalCode: "77002", country: "Romania")
+        let place = PlaceAddress(name: "Old family farm", address: "1520 Texas Ave", city: "Houston", state: "Texas", postalCode: "77002", country: "Romania", isUncertain: true)
 
         let outcome = await savePlace(place, to: try item(fields), server: server)
 
@@ -134,9 +134,25 @@ struct ItemLocationServiceTests {
         let body = try #require(server.calls.first?.fields["location"] as? [String: Any])
         #expect(NSDictionary(dictionary: body) == NSDictionary(dictionary: [
             "name": "Old family farm", "sublocation": "1520 Texas Ave", "city": "Houston", "state": "Texas",
-            "postalCode": "77002", "country": "Romania"
+            "postalCode": "77002", "country": "Romania", "precision": "uncertain"
         ]))
         #expect(server.calls.first?.fields.count == 1)
+    }
+
+    @Test("An unknown place sends null for the six texts and unknown, to the record or the folder PATCH", arguments: [
+        (#""recordId": "301""#, "record 301"), (#""folderId": "55", "type": "type.folder.private""#, "folder 55")
+    ])
+    func unknownPlaceSendsNoText(fields: String, route: String) async throws {
+        let server = FakeServer()
+        let place = PlaceAddress(name: "Old family farm", city: "Houston", isApproximate: true, isUnknown: true)
+
+        let outcome = await savePlace(place, to: try item(fields), server: server)
+
+        #expect(outcome)
+        #expect(server.calls.map(\.route) == [route])
+        let sent = try #require(server.calls.first?.fields)
+        let body = String(data: try JSONSerialization.data(withJSONObject: sent, options: .sortedKeys), encoding: .utf8)
+        #expect(body == #"{"location":{"city":null,"country":null,"name":null,"postalCode":null,"precision":"unknown","state":null,"sublocation":null}}"#)
     }
 
     @Test("A cleared place sends null for all six keys, and the body is valid JSON")
@@ -147,7 +163,7 @@ struct ItemLocationServiceTests {
         #expect(outcome)
         let fields = try #require(server.calls.first?.fields)
         let sent = String(data: try JSONSerialization.data(withJSONObject: fields, options: .sortedKeys), encoding: .utf8)
-        #expect(sent == #"{"location":{"city":null,"country":null,"name":null,"postalCode":null,"state":null,"sublocation":null}}"#)
+        #expect(sent == #"{"location":{"city":null,"country":null,"name":null,"postalCode":null,"precision":null,"state":null,"sublocation":null}}"#)
     }
 
     @Test("A failed place PATCH answers false, and an item with no Stela id sends nothing")
@@ -160,6 +176,42 @@ struct ItemLocationServiceTests {
         let unused = FakeServer()
         #expect(await savePlace(place, to: try item(#""recordId": "-1""#), server: unused) == false)
         #expect(unused.calls.isEmpty)
+    }
+
+    @Test("A place save for an item of the member's own archive sends the PATCH", arguments: [
+        (#""recordId": "301""#, "record 301"), (#""folderId": "55", "type": "type.folder.private""#, "folder 55")
+    ])
+    func ownArchivePlaceSaves(fields: String, route: String) async throws {
+        let server = FakeServer()
+
+        let outcome = await savePlace(PlaceAddress(name: "Old family farm"), to: try item(fields, archiveId: "5"), server: server, sessionArchiveId: 5)
+
+        #expect(outcome)
+        #expect(server.calls.map(\.route) == [route])
+    }
+
+    @Test("A place save for an item of another archive, or with no archive, sends nothing and answers false", arguments: [
+        (#""recordId": "301""#, "9", 5), (#""folderId": "55", "type": "type.folder.private""#, "9", 5),
+        (#""recordId": "301""#, "0", 0), (#""recordId": "301""#, "5", nil)
+    ] as [(String, String, Int?)])
+    func otherArchivePlaceSendsNothing(fields: String, archiveId: String, sessionArchiveId: Int?) async throws {
+        let server = FakeServer()
+
+        let outcome = await savePlace(PlaceAddress(name: "Old family farm"), to: try item(fields, archiveId: archiveId), server: server, sessionArchiveId: sessionArchiveId)
+
+        #expect(!outcome)
+        #expect(server.calls.isEmpty)
+    }
+
+    @Test("A coordinates save for a record of another archive still sends the PATCH")
+    func otherArchiveCoordinatesStillSave() async throws {
+        let server = FakeServer()
+        let place = CLLocationCoordinate2D(latitude: 1, longitude: 2)
+
+        let outcome = await saveCoordinates(place, to: try item(#""recordId": "301""#, archiveId: "9"), server: server)
+
+        #expect(outcome)
+        #expect(server.calls.map(\.route) == ["record 301"])
     }
 
     // MARK: - Reading a folder
@@ -222,8 +274,9 @@ struct ItemLocationServiceTests {
         }
     }
 
-    private func savePlace(_ place: PlaceAddress, to file: FileModel, server: FakeServer) async -> Bool {
+    private func savePlace(_ place: PlaceAddress, to file: FileModel, server: FakeServer, sessionArchiveId: Int? = 5) async -> Bool {
         var service = ItemLocationService()
+        service.sessionArchiveId = { sessionArchiveId }
         service.patchRecord = { file, fields, completion in server.patch("record \(file.recordId)", fields, completion) }
         service.patchFolder = { file, fields, completion in server.patch("folder \(file.folderId)", fields, completion) }
         return await withCheckedContinuation { continuation in
@@ -239,8 +292,8 @@ struct ItemLocationServiceTests {
         return try LocnVO.decoder.decode(LocnVO.self, from: Data(fields.utf8))
     }
 
-    private func item(_ fields: String) throws -> FileModel {
-        let json = #"{ "items": [ { "type": "type.record.image", "folderLinkId": "900", \#(fields) } ] }"#
+    private func item(_ fields: String, archiveId: String = "5") throws -> FileModel {
+        let json = #"{ "items": [ { "type": "type.record.image", "archiveId": "\#(archiveId)", "folderLinkId": "900", \#(fields) } ] }"#
         let response = try FolderChildrenV2Response.decoder.decode(FolderChildrenV2Response.self, from: Data(json.utf8))
         let item = try #require(response.items?.first)
         return FileModel(model: item, permissions: [.read, .edit], accessRole: .editor)

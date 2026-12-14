@@ -218,7 +218,7 @@ extension LocnVO {
 
 extension LocationV2 {
     /// Maps to the LocnVO JSON keys the screens read, the new Stela field first, else the old one.
-    /// Nil when there is no coordinate and no address text, because Stela sends an all-null object then.
+    /// Nil when there is no coordinate, no address text and no precision, because Stela sends an all-null object then.
     func toLocnVOPayload() -> [String: Any]? {
         func nonEmpty(_ value: String?) -> String? {
             guard let value = value, !value.isEmpty else { return nil }
@@ -237,7 +237,8 @@ extension LocationV2 {
             "displayName": nonEmpty(name) ?? nonEmpty(displayName),
             "name": nonEmpty(name),
             "sublocation": nonEmpty(sublocation),
-            "city": nonEmpty(city)
+            "city": nonEmpty(city),
+            "precision": nonEmpty(precision)
         ]
         var locn: [String: Any] = text.compactMapValues { $0 }
         if let value = latitude { locn["latitude"] = value }
@@ -257,6 +258,7 @@ struct LocationV2: Model {
     let latitude: Double?
     let longitude: Double?
     let timezone: String?
+    let precision: String?
     // Older fields, still sent by Stela and still the only ones on locations saved through V1.
     let streetNumber: String?
     let streetName: String?

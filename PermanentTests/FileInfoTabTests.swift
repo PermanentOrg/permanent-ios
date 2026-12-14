@@ -92,7 +92,7 @@ struct FileInfoTabTests {
         let location = try #require(screen.infoRows(showsPlace: true).first { $0.kind == .location })
 
         #expect(!location.isSet)
-        #expect(location.place == FileInfoRowModel.Place(name: "Yamanakako", address: "Yamanashi, Japan"))
+        #expect(location.place == FileInfoRowModel.Place(name: "Yamanakako", address: "Yamanashi, Japan", typedName: "Yamanakako"))
     }
 
     @Test("With the place line on, a viewer sees the Location row as plain text and only when it holds a value")
@@ -111,6 +111,54 @@ struct FileInfoTabTests {
 
         let nothing = try makeScreen(fields: #""displayName": "C""#, permissions: [.read])
         #expect(nothing.infoRows(showsPlace: true).map(\.kind) == [.name])
+    }
+
+    @Test("An approximate and uncertain place reads Near before the name and (?) after the address, for each role", arguments: [
+        [Permission.read, .edit], [Permission.read]
+    ])
+    func approximateUncertainPlaceLine(permissions: [Permission]) throws {
+        let fields = #""displayName": "B", \#(placeJSON(precision: "approximate-uncertain"))"#
+        let screen = try makeScreen(fields: fields, permissions: permissions)
+
+        let location = try #require(screen.infoRows(showsPlace: true).first { $0.kind == .location })
+
+        #expect(location.text == "48.858370, 2.294481")
+        #expect(location.place?.name == "Near The Westin Houston Downtown")
+        #expect(location.place?.typedName == "The Westin Houston Downtown")
+        #expect(location.place?.address == "1520 Texas Ave, Houston, Texas 77002, United States of America (?)")
+        let spoken = location.hasPlaceButton ? location.placeAccessibilityLabel : location.accessibilityLabel
+        #expect(spoken.contains("Near The Westin Houston Downtown, 1520 Texas Ave, Houston, Texas 77002, United States of America (?)"))
+    }
+
+    @Test("An unknown place reads Unknown place or address on the grey line, for each role, also with no coordinates", arguments: [
+        [Permission.read, .edit], [Permission.read]
+    ])
+    func unknownPlaceLine(permissions: [Permission]) throws {
+        let unknown = #""location": { "id": "7", "name": null, "latitude": null, "longitude": null, "precision": "unknown" }"#
+        let screen = try makeScreen(fields: #""displayName": "B", \#(unknown)"#, permissions: permissions)
+
+        let location = try #require(screen.infoRows(showsPlace: true).first { $0.kind == .location })
+
+        #expect(!location.isSet)
+        #expect(location.place == FileInfoRowModel.Place(address: "Unknown place or address"))
+        let spoken = location.hasPlaceButton ? location.placeAccessibilityLabel : location.accessibilityLabel
+        #expect(spoken.contains("Unknown place or address"))
+        #expect(screen.infoTabMapCoordinates == nil)
+    }
+
+    @Test("With the place line off, a precision changes no row", arguments: [[Permission.read, .edit], [Permission.read]])
+    func placeLineOffIgnoresPrecision(permissions: [Permission]) throws {
+        let fields = #""displayName": "B", \#(placeJSON(precision: "approximate-uncertain"))"#
+        let screen = try makeScreen(fields: fields, permissions: permissions)
+        let location = try #require(screen.infoRows(showsPlace: false).first { $0.kind == .location })
+        #expect(location.place == nil)
+        #expect(location.text == "48.858370, 2.294481")
+
+        let unknown = #""location": { "id": "7", "precision": "unknown" }"#
+        let bare = try makeScreen(fields: #""displayName": "B", \#(unknown)"#, permissions: permissions)
+        let plain = try makeScreen(fields: #""displayName": "B""#, permissions: permissions)
+        #expect(bare.infoRows(showsPlace: false).map(\.kind) == plain.infoRows(showsPlace: false).map(\.kind))
+        #expect(bare.infoRows(showsPlace: false).map(\.text) == plain.infoRows(showsPlace: false).map(\.text))
     }
 
     @Test("With the place line off, the rows are as they were", arguments: [[Permission.read, .edit], [Permission.read]])
@@ -136,9 +184,10 @@ struct FileInfoTabTests {
         #expect(outcome == true)
         #expect(server.patches.count == 1)
         let body = try #require(server.patches.first?.fields["location"] as? [String: Any])
-        #expect(Set(body.keys) == ["name", "sublocation", "city", "state", "postalCode", "country"])
+        #expect(Set(body.keys) == ["name", "sublocation", "city", "state", "postalCode", "country", "precision"])
         #expect(body["name"] as? String == "Old family farm")
         #expect(body["city"] is NSNull)
+        #expect(body["precision"] is NSNull)
     }
 
     @Test("A failed place save answers false and does not try the old V1 save")
@@ -158,6 +207,20 @@ struct FileInfoTabTests {
         #expect(outcome == false)
         #expect(server.patches.count == 1)
         #expect(v1Calls == 0)
+    }
+
+    @Test("A place save on a record of another archive sends no request and answers false")
+    func sharedRecordPlaceSave() async throws {
+        let server = FakeServer(patchSucceeds: true)
+        let screen = try makeScreen(fields: #""displayName": "B", \#(placeJSON)"#, permissions: [.read, .edit], server: server)
+        screen.sessionArchiveId = { 9 }
+        var outcome: Bool?
+
+        screen.savePlace(PlaceAddress(name: "Old family farm")) { outcome = $0 }
+        await wait { outcome != nil }
+
+        #expect(outcome == false)
+        #expect(server.patches.isEmpty)
     }
 
     @Test("A member without the edit right sees only the rows that hold data, plain, name first")
@@ -468,6 +531,10 @@ struct FileInfoTabTests {
     "location": { "id": "7", "name": "The Westin Houston Downtown", "sublocation": "1520 Texas Ave", "city": "Houston", "state": "Texas",
     "postalCode": "77002", "country": "United States of America", "latitude": 48.85837, "longitude": 2.294481 }
     """
+
+    private func placeJSON(precision: String) -> String {
+        placeJSON.replacingOccurrences(of: #""latitude""#, with: #""precision": "\#(precision)", "latitude""#)
+    }
 
     /// A record through the real V2 bridge, as the screen receives it.
     private func record(_ fields: String) throws -> RecordVO {
