@@ -7,17 +7,18 @@
 
 import SwiftUI
 
-/// The form of the place sheet: the place name, the five address lines, the clear row, and Cancel and Save
-/// at the bottom. The "Place name" section title stays above the name: a picked place shows its name as a
-/// chip, and the field takes the chip's place when the member removes it.
+/// The form of the place sheet: the place name, the five address lines, the three switches, the clear row, and
+/// Cancel and Save at the bottom. One greyed box stands in for the name and the address of an unknown place.
 struct PlaceAddressFormView: View {
     @ObservedObject var viewModel: PlaceAddressViewModel
     let onCancel: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .subheadline) private var removeSize = 24.0
     /// The height of the fade above Cancel and Save.
     private static let fadeHeight: CGFloat = 48
     private static let countryID = "country"
+    private static let knobShadow = Color(red: 16 / 255, green: 24 / 255, blue: 40 / 255)
 
     var body: some View {
         ScrollViewReader { scroller in
@@ -28,21 +29,14 @@ struct PlaceAddressFormView: View {
     private func form(_ scroller: ScrollViewProxy) -> some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 24) {
-                capsLabel("PlaceNameLabel".localized())
-                if viewModel.showsNameChip {
-                    nameChip
+                if viewModel.place.isUnknown {
+                    unknownBox
                 } else {
-                    field(.name, scroller, icon: "place_name_icon", prompt: "PlaceNamePrompt".localized(), size: .large)
+                    fields(scroller)
                 }
-                capsLabel("PlaceAddressLabel".localized())
-                VStack(spacing: 16) {
-                    field(.address, scroller, icon: "place_street_icon", prompt: "PlaceStreetPrompt".localized())
-                    field(.city, scroller, icon: "place_city_icon", prompt: "PlaceCityPrompt".localized())
-                    field(.state, scroller, icon: "place_state_icon", prompt: "PlaceStatePrompt".localized())
-                    field(.postalCode, scroller, icon: "place_postal_code_icon", prompt: "PlacePostalCodePrompt".localized(), capitalization: .characters)
-                    countryRow
-                        .id(Self.countryID)
-                }
+                optionRow(.approximate, title: "ComplexDateApproximate".localized())
+                optionRow(.uncertain, title: "ComplexDateUncertain".localized())
+                optionRow(.unknown, title: "ComplexDateUnknown".localized())
                 if viewModel.showsClear || viewModel.showsSearchRow {
                     Rectangle()
                         .fill(Color.blue50)
@@ -76,6 +70,74 @@ struct PlaceAddressFormView: View {
     }
 
     // MARK: - Parts
+
+    @ViewBuilder
+    private func fields(_ scroller: ScrollViewProxy) -> some View {
+        capsLabel("PlaceNameLabel".localized())
+        if viewModel.showsNameChip {
+            nameChip
+        } else {
+            field(.name, scroller, icon: "place_name_icon", prompt: "PlaceNamePrompt".localized(), size: .large)
+        }
+        capsLabel("PlaceAddressLabel".localized())
+        VStack(spacing: 16) {
+            field(.address, scroller, icon: "place_street_icon", prompt: "PlaceStreetPrompt".localized())
+            field(.city, scroller, icon: "place_city_icon", prompt: "PlaceCityPrompt".localized())
+            field(.state, scroller, icon: "place_state_icon", prompt: "PlaceStatePrompt".localized())
+            field(.postalCode, scroller, icon: "place_postal_code_icon", prompt: "PlacePostalCodePrompt".localized(), capitalization: .characters)
+            countryRow
+                .id(Self.countryID)
+        }
+    }
+
+    /// Stands in for the name and the address fields of an unknown place; it takes no text.
+    private var unknownBox: some View {
+        HStack(spacing: 12) {
+            PlaceAddressField.IconSquare(icon: .asset("place_name_icon"))
+            Text("PlaceUnknownPrompt".localized())
+                .font(PlaceAddressField.font)
+                .foregroundColor(.blue200)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+        }
+        .modifier(PlaceAddressField.Box(size: .large, isFocused: false))
+        .padding(.top, 8)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("PlaceUnknownPrompt".localized())
+    }
+
+    /// One switch row: the label, then a 36pt by 20pt switch. VoiceOver reads the row as one system switch.
+    private func optionRow(_ option: PlaceAddressViewModel.Option, title: String) -> some View {
+        let isOn = Binding(get: { viewModel.isOn(option) }, set: { viewModel.setOption(option, on: $0) })
+        let isEnabled = viewModel.isEnabled(option)
+        return Button {
+            isOn.wrappedValue.toggle()
+        } label: {
+            HStack(spacing: 16) {
+                Text(title)
+                    .font(PlaceAddressField.font)
+                    .foregroundColor(.darkBlue)
+                    .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 16, height: 16)
+                    .shadow(color: Self.knobShadow.opacity(0.06), radius: 1, x: 0, y: 1)
+                    .shadow(color: Self.knobShadow.opacity(0.1), radius: 1.5, x: 0, y: 1)
+                    .padding(2)
+                    .frame(width: 36, height: 20, alignment: isOn.wrappedValue ? .trailing : .leading)
+                    .background(Capsule().fill(isOn.wrappedValue ? Color.success500 : Color.blue50))
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: isOn.wrappedValue)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // A switch that is off for an unknown place looks as any off switch; it only takes no tap.
+        .allowsHitTesting(isEnabled)
+        .accessibilityRepresentation {
+            Toggle(title, isOn: isOn)
+                .disabled(!isEnabled)
+        }
+    }
 
     private func capsLabel(_ text: String) -> some View {
         Text(text.uppercased())

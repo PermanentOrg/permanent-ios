@@ -173,9 +173,8 @@ struct FileInfoRow: View {
         let place = model.place
         return VStack(alignment: .leading, spacing: 0) {
             if let name = place?.name {
-                Text(name)
+                Text(nameText(name, typed: place?.typedName))
                     .font(FileInfoRowModel.valueFont)
-                    .foregroundColor(.white)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, minHeight: valueLineHeight, alignment: .leading)
             }
@@ -198,6 +197,16 @@ struct FileInfoRow: View {
                     .frame(maxWidth: .infinity, minHeight: valueLineHeight, alignment: .leading)
             }
         }
+    }
+
+    /// The name in white; a mark before or after the typed part, such as "Near", is grey as the address.
+    private func nameText(_ name: String, typed: String?) -> AttributedString {
+        var text = AttributedString(name)
+        text.foregroundColor = .white
+        guard let typed, let range = text.range(of: typed) else { return text }
+        text.foregroundColor = placeholderColor
+        text[range].foregroundColor = .white
+        return text
     }
 
     /// The box around a boxed value: padding inside a rounded 1 pt border.

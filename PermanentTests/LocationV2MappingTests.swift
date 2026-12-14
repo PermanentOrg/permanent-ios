@@ -34,6 +34,7 @@ struct LocationV2MappingTests {
         var name: String?
         var sublocation: String?
         var city: String?
+        var precision: String?
     }
 
     enum Source: String, CaseIterable, Sendable, CustomTestStringConvertible {
@@ -80,6 +81,19 @@ struct LocationV2MappingTests {
             label: "Only a time zone and an empty city",
             location: #"{ "id": "7", "timezone": "Europe/Paris", "city": "" }"#,
             expected: nil
+        ),
+        Case(
+            label: "A precision with a place",
+            location: #"{ "id": "7", "name": "Home", "precision": "approximate-uncertain" }"#,
+            expected: Read(displayName: "Home", name: "Home", precision: "approximate-uncertain")
+        ),
+        Case(
+            label: "Only a precision, as an unknown place is saved",
+            location: """
+            { "id": "7", "name": null, "sublocation": null, "city": null, "state": null, "postalCode": null, "country": null,
+            "latitude": null, "longitude": null, "precision": "unknown" }
+            """,
+            expected: Read(precision: "unknown")
         ),
         Case(
             label: "Whole-number coordinates",
@@ -154,6 +168,18 @@ struct LocationV2MappingTests {
         #expect(locn.addressText == testCase.text)
     }
 
+    @Test("A location shows nothing with no coordinates and no address text", arguments: [
+        (#"{ "precision": "unknown" }"#, true),
+        (#"{ "latitude": 45.6427, "precision": "unknown" }"#, true),
+        (#"{ "latitude": 45.6427, "longitude": 25.5887 }"#, false),
+        (#"{ "city": "Paris", "precision": "approximate" }"#, false)
+    ])
+    func showsNothing(_ json: String, expected: Bool) throws {
+        let locn = try LocnVO.decoder.decode(LocnVO.self, from: Data(json.utf8))
+
+        #expect(locn.showsNothing == expected)
+    }
+
     @Test("A location saved on the web shows the same text through V2 and V1, and saves its name and city")
     func webLocationReadsTheSameOnBothPaths() throws {
         let throughV2 = try #require(try locnVO(from: """
@@ -192,7 +218,7 @@ struct LocationV2MappingTests {
             streetNumber: locn.streetNumber, streetName: locn.streetName, locality: locn.locality, adminOneName: locn.adminOneName,
             postalCode: locn.postalCode?.value as? String, country: locn.country, countryCode: locn.countryCode,
             displayName: locn.displayName, latitude: locn.latitude, longitude: locn.longitude,
-            name: locn.name, sublocation: locn.sublocation, city: locn.city
+            name: locn.name, sublocation: locn.sublocation, city: locn.city, precision: locn.precision
         )
     }
 }

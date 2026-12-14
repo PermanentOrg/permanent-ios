@@ -215,7 +215,7 @@ class FilesMetadataViewModel: ObservableObject {
     // MARK: Sections
     
     private func setLocationsSectionText(records: [RecordVO]) {
-        guard records.filter({ $0.recordVO?.locnVO != nil}).count > 0 else {
+        guard records.contains(where: { $0.recordVO?.locnVO.map { !$0.showsNothing } ?? false }) else {
             locationSectionText = "Locations"
             return
         }

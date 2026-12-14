@@ -25,6 +25,8 @@ struct FileInfoRowModel: Equatable {
         var address: String?
         /// The lines the address wraps to in the row; the screen measures it for its width.
         var addressLines = 1
+        /// The part of the name the member typed, drawn white; marks around it, such as "Near", are grey.
+        var typedName: String?
 
         var isSet: Bool {
             name != nil || address != nil

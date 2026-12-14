@@ -52,6 +52,25 @@ struct PlaceAddressTests {
         #expect(!PlaceAddress(city: "Houston").isEmpty)
     }
 
+    @Test("A saved location reads the three switches from its precision", arguments: [
+        ("approximate", true, false, false), ("uncertain", false, true, false), ("approximate-uncertain", true, true, false),
+        ("unknown", false, false, true), ("something else", false, false, false)
+    ])
+    func readsTheSwitches(precision: String, isApproximate: Bool, isUncertain: Bool, isUnknown: Bool) throws {
+        let place = PlaceAddress(location: try locn(#"{ "name": "Old family farm", "precision": "\#(precision)" }"#))
+
+        #expect(place == PlaceAddress(name: "Old family farm", isApproximate: isApproximate, isUncertain: isUncertain, isUnknown: isUnknown))
+    }
+
+    @Test("A place with a switch on is not empty, also with no text")
+    func switchAloneIsNotEmpty() throws {
+        #expect(!PlaceAddress(isApproximate: true).isEmpty)
+        #expect(!PlaceAddress(isUncertain: true).isEmpty)
+        #expect(!PlaceAddress(isUnknown: true).isEmpty)
+        #expect(!PlaceAddress(location: try locn(#"{ "precision": "unknown" }"#)).isEmpty)
+        #expect(PlaceAddress(location: try locn(#"{ "latitude": 1, "longitude": 2, "precision": null }"#)).isEmpty)
+    }
+
     // MARK: - A search match
 
     @Test("A search match fills the six texts, and its country reads as the app's list names it")
@@ -85,7 +104,8 @@ struct PlaceAddressTests {
     func stelaBodyHasSixKeys() {
         let body = westin.stelaFields
 
-        #expect(Set(body.keys) == ["name", "sublocation", "city", "state", "postalCode", "country"])
+        #expect(Set(body.keys) == ["name", "sublocation", "city", "state", "postalCode", "country", "precision"])
+        #expect(body["precision"] is NSNull)
         #expect(body["name"] as? String == "The Westin Houston Downtown")
         #expect(body["sublocation"] as? String == "1520 Texas Ave")
         #expect(body["city"] as? String == "Houston")
@@ -98,13 +118,37 @@ struct PlaceAddressTests {
     func emptyTextIsNull() throws {
         let body = PlaceAddress(name: "Old family farm", city: " ").stelaFields
 
-        #expect(body.count == 6)
+        #expect(body.count == 7)
         #expect(body["name"] as? String == "Old family farm")
-        for key in ["sublocation", "city", "state", "postalCode", "country"] {
+        for key in ["sublocation", "city", "state", "postalCode", "country", "precision"] {
             #expect(body[key] is NSNull, "\(key)")
         }
         let sent = String(data: try JSONSerialization.data(withJSONObject: PlaceAddress().stelaFields, options: .sortedKeys), encoding: .utf8)
-        #expect(sent == #"{"city":null,"country":null,"name":null,"postalCode":null,"state":null,"sublocation":null}"#)
+        #expect(sent == #"{"city":null,"country":null,"name":null,"postalCode":null,"precision":null,"state":null,"sublocation":null}"#)
+    }
+
+    @Test("The switches go out as one precision value", arguments: [
+        (false, false, nil), (true, false, "approximate"), (false, true, "uncertain"), (true, true, "approximate-uncertain")
+    ] as [(Bool, Bool, String?)])
+    func switchesAreOnePrecision(isApproximate: Bool, isUncertain: Bool, precision: String?) {
+        var place = westin
+        place.isApproximate = isApproximate
+        place.isUncertain = isUncertain
+
+        #expect(place.precision?.rawValue == precision)
+        #expect(place.stelaFields["precision"] as? String == precision)
+        #expect(place.stelaFields["name"] as? String == "The Westin Houston Downtown")
+    }
+
+    @Test("An unknown place sends null for the six texts and unknown, whatever else is set")
+    func unknownSendsNoText() throws {
+        var place = westin
+        place.isApproximate = true
+        place.isUnknown = true
+
+        #expect(place.toSave == PlaceAddress(isUnknown: true))
+        let sent = String(data: try JSONSerialization.data(withJSONObject: place.stelaFields, options: .sortedKeys), encoding: .utf8)
+        #expect(sent == #"{"city":null,"country":null,"name":null,"postalCode":null,"precision":"unknown","state":null,"sublocation":null}"#)
     }
 
     @Test("Text is sent as typed")
@@ -130,6 +174,54 @@ struct PlaceAddressTests {
     func rowLeavesEmptyPartsOut(place: PlaceAddress, name: String?, address: String?) {
         #expect(place.rowName == name)
         #expect(place.rowAddress == address)
+    }
+
+    @Test("Approximate puts Near before the name, or before the address when there is no name")
+    func approximateRow() {
+        var place = westin
+        place.isApproximate = true
+        #expect(place.rowName == "Near The Westin Houston Downtown")
+        #expect(place.rowAddress == "1520 Texas Ave, Houston, Texas 77002, United States of America")
+
+        place.name = ""
+        #expect(place.rowName == nil)
+        #expect(place.rowAddress == "Near 1520 Texas Ave, Houston, Texas 77002, United States of America")
+    }
+
+    @Test("Uncertain puts (?) after the address, or after the name when there is no address")
+    func uncertainRow() {
+        var place = westin
+        place.isUncertain = true
+        #expect(place.rowName == "The Westin Houston Downtown")
+        #expect(place.rowAddress == "1520 Texas Ave, Houston, Texas 77002, United States of America (?)")
+
+        #expect(PlaceAddress(name: "Old family farm", isUncertain: true).rowName == "Old family farm (?)")
+        #expect(PlaceAddress(name: "Old family farm", isUncertain: true).rowAddress == nil)
+    }
+
+    @Test("Approximate and uncertain together put Near first and (?) last")
+    func approximateAndUncertainRow() {
+        var place = westin
+        place.isApproximate = true
+        place.isUncertain = true
+        #expect(place.rowName == "Near The Westin Houston Downtown")
+        #expect(place.rowAddress == "1520 Texas Ave, Houston, Texas 77002, United States of America (?)")
+
+        #expect(PlaceAddress(name: "Old family farm", isApproximate: true, isUncertain: true).rowName == "Near Old family farm (?)")
+        #expect(PlaceAddress(city: "Timisoara", isApproximate: true, isUncertain: true).rowAddress == "Near Timisoara (?)")
+        #expect(PlaceAddress(isApproximate: true, isUncertain: true).rowName == nil)
+        #expect(PlaceAddress(isApproximate: true, isUncertain: true).rowAddress == nil)
+    }
+
+    @Test("An unknown place shows Unknown place or address on the address line and no name")
+    func unknownRow() {
+        var place = westin
+        place.isUncertain = true
+        place.isUnknown = true
+
+        #expect(place.rowName == nil)
+        #expect(place.typedName == nil)
+        #expect(place.rowAddress == "Unknown place or address")
     }
 
     // MARK: - Helpers
