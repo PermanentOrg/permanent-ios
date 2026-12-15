@@ -1,4 +1,4 @@
-Version 1.19.0 brings the new location to the app. In the file details, you can set the coordinates of a file with a long press on a map, or you can type them. You can also add a place and an address: search for a place, or type a custom one.
+Version 1.19.0 brings the new location to the app. In the file details, you can set the coordinates of a file with a long press on a map, or you can type them. You can also add a place and an address: search for a place, or type a custom one, and mark it as approximate, uncertain or unknown.
 
 This is a production build. It uses your real account, your real files and real payments.
 
@@ -18,20 +18,22 @@ Please focus on:
 
 7. Edit and clear a place. Open the place again. Change the city and save: the new city must show. Open it one more time and tap Clear place and address: the place line must go back to Add a place or address. The coordinates must stay as they were.
 
-8. The address form. On a small phone, open the custom form and tap each field. The keyboard must not cover the field in use. A tap outside a field must close the keyboard. The form must scroll under the title, and Cancel and Save must stay on the screen.
+8. Approximate, Uncertain, Unknown. Open the custom place form. Turn on Approximate and save: the Location box must show "Near" before the place. Turn on Uncertain and save: it must show "(?)" after it. Turn on Unknown and save: it must show "Unknown place or address". If Approximate and Uncertain together do not save, tell us.
 
-9. Web and app. Set coordinates and a place in the app, then open the same file on the web: both must be the same. Set a location on the web, then open the file in the app: both must show.
+9. The address form. On a small phone, open the custom form and tap each field. The keyboard must not cover the field in use. A tap outside a field must close the keyboard. The form must scroll under the title, and Cancel and Save must stay on the screen.
 
-10. Stay after a restart. Set coordinates and a place, close the app from the app switcher and open it again. Both must still be there.
+10. Web and app. Set coordinates and a place in the app, then open the same file on the web: both must be the same. Set a location on the web, then open the file in the app: both must show.
 
-11. View only. Open a file that someone shared with you as Viewer. The Location box must show the location, and it must not let you change it.
+11. Stay after a restart. Set coordinates and a place, close the app from the app switcher and open it again. Both must still be there.
 
-12. No internet. Turn on Airplane Mode and try to save coordinates. The app must show a message and stay open. The old coordinates must stay.
+12. View only. Open a file that someone shared with you as Viewer. The Location box must show the location, and it must not let you change it.
 
-13. File details. Scroll the file details up and down. No scroll bar must show on the right. The date and the other fields must be correct, as in 1.18.0.
+13. No internet. Turn on Airplane Mode and try to save coordinates. The app must show a message and stay open. The old coordinates must stay.
 
-14. Full archive. If your archive is full and you upload a file, the alert must have the title "Storage Balance Exceeded".
+14. File details. Scroll the file details up and down. No scroll bar must show on the right. The date and the other fields must be correct, as in 1.18.0.
 
-15. Smoke pass. Upload a photo, set a date on a file, move a file with a drag, sort a folder, and switch archives. All must work as before.
+15. Full archive. If your archive is full and you upload a file, the alert must have the title "Storage Balance Exceeded".
 
-Note: if the Location box has no "Add a place or address" line, the place and address is off for your account. Skip steps 5 to 8 and tell us.
+16. Smoke pass. Upload a photo, set a date on a file, move a file with a drag, sort a folder, and switch archives. All must work as before.
+
+Note: if the Location box has no "Add a place or address" line, the place and address is off for your account. Skip steps 5 to 9 and tell us.

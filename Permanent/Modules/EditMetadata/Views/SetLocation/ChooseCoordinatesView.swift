@@ -147,7 +147,8 @@ struct ChooseCoordinatesView: View {
 
     private var saveButton: some View {
         Button {
-            fieldIsFocused = false
+            // Text that names no place keeps the keyboard, so the member can correct it after the alert.
+            if viewModel.isValid { fieldIsFocused = false }
             viewModel.saveChanges()
         } label: {
             if viewModel.isSaving {
@@ -194,6 +195,11 @@ struct ChooseCoordinatesView: View {
 
         case .saveFailed:
             return Alert(title: Text("Error".localized()), message: Text("ErrorMessage".localized()), dismissButton: .default(Text(String.ok)))
+
+        case .notRecognized:
+            let edit = Alert.Button.default(Text("EditCoordinates".localized())) { fieldIsFocused = true }
+            let title = Text("CoordinatesNotRecognizedTitle".localized())
+            return Alert(title: title, message: Text("CoordinatesNotRecognizedMessage".localized()), dismissButton: edit)
         }
     }
 }

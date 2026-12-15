@@ -297,6 +297,9 @@
 "CoordinatesPlaceholder" = "Add coordinates...";
 "Coordinates" = "Coordinates";
 "ClearCoordinates" = "Clear coordinates";
+"CoordinatesNotRecognizedTitle" = "Coordinates not recognized";
+"CoordinatesNotRecognizedMessage" = "Use decimal degrees, like 31.5493, -97.1467, or degrees and minutes, like 31°32'N 97°08'W.";
+"EditCoordinates" = "Edit coordinates";
 "CoordinatesDiscardTitle" = "Discard changes?";
 "CoordinatesDiscardMessage" = "Your changes to the coordinates are not saved.";
 "Discard" = "Discard";

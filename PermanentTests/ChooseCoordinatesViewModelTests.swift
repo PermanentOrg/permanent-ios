@@ -72,7 +72,7 @@ struct ChooseCoordinatesViewModelTests {
         #expect(sheet.showsSave)
     }
 
-    @Test("Text that names no place keeps the pin and hides Save, and a close still asks")
+    @Test("Text that names no place keeps the pin and still shows Save, and a close still asks")
     func invalidTextKeepsThePin() {
         let sheet = ChooseCoordinatesViewModel(coordinates: nil) { _, _ in }
         sheet.pick(lisbon)
@@ -81,8 +81,27 @@ struct ChooseCoordinatesViewModelTests {
 
         #expect(CoordinatesText.isSamePlace(sheet.coordinates, lisbon))
         #expect(!sheet.isValid)
-        #expect(!sheet.showsSave)
+        #expect(sheet.showsSave)
         #expect(sheet.losesChangesOnClose)
+    }
+
+    @Test("Save on text that names no place saves nothing and says how to write coordinates")
+    func saveOnInvalidTextShowsNotRecognized() {
+        var calls = 0
+        let sheet = ChooseCoordinatesViewModel(coordinates: lisbon) { _, _ in calls += 1 }
+
+        sheet.type("38°kjhd")
+        sheet.saveChanges()
+
+        #expect(calls == 0)
+        #expect(!sheet.isSaving)
+        #expect(sheet.message == .notRecognized)
+
+        sheet.message = nil
+        sheet.type("35.41, 138.87")
+        sheet.saveChanges()
+        #expect(calls == 1)
+        #expect(sheet.message == nil)
     }
 
     @Test("The same place typed another way is no change")
@@ -228,6 +247,8 @@ struct ChooseCoordinatesViewModelTests {
         sheet.type("abc")
         sheet.saveChanges()
         #expect(calls == 0)
+        #expect(sheet.message == .notRecognized)
+        sheet.message = nil
 
         sheet.clear()
         sheet.saveChanges()
